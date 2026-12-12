@@ -20,7 +20,15 @@ for e in "${wanted[@]}"; do
   log="$root/build/logs/engine-$e.log"
   if [ ! -x "$script" ]; then status[$e]="missing"; continue; fi
   echo "::group::engine $e"
-  if "$script" 2>&1 | tee "$log"; then status[$e]="ok"; else status[$e]="failed"; fi
+  # Up to 3 attempts: package registries (Maven Central, PyPI mirrors) answer 429 under load,
+  # and engine scripts download pinned toolchains. Waits 60 s, then 180 s.
+  status[$e]="failed"
+  for attempt in 1 2 3; do
+    if "$script" 2>&1 | tee "$log"; then status[$e]="ok"; break; fi
+    if ! grep -qE "429|Too Many Requests|Connection reset|timed out|Temporary failure" "$log"; then break; fi
+    echo "engine $e: network error, retry $attempt/2 after $((attempt == 1 ? 60 : 180)) s"
+    sleep $((attempt == 1 ? 60 : 180))
+  done
   echo "::endgroup::"
 done
 

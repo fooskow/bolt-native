@@ -28,11 +28,24 @@ if [ ! -f "$work/.bolt-ready" ]; then
   git -C "$work" checkout -q FETCH_HEAD
   git -C "$work" apply --binary "$ext/ottsel/patches/ottsel-jak-project.patch"
   python3 "$root/engines/opengoal/apply_bolt_hooks.py" "$work"
+  # OpenGOAL forces curl onto OpenSSL off Windows; Android has no system OpenSSL and the game
+  # needs no HTTPS, so on Android curl is built without SSL.
+  python3 - "$work/CMakeLists.txt" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = "    set(CURL_USE_OPENSSL ON)\n"
+assert s.count(old) == 1, "OpenGOAL CMakeLists: curl OpenSSL anchor not found"
+s = s.replace(old, "    if(ANDROID)\n        set(CURL_ENABLE_SSL OFF)\n        set(CURL_USE_OPENSSL OFF)\n    else()\n        set(CURL_USE_OPENSSL ON)\n    endif()\n")
+open(p, "w").write(s)
+PY
   rm -rf "$work/third-party/SDL"
   cp -a "$ext/SDL" "$work/third-party/SDL"
   touch "$work/.bolt-ready"
 fi
 
+# OpenGOAL vendors libcurl (update checks, Discord); Android has no system OpenSSL, and the game
+# needs no HTTPS, so curl is built without SSL.
 # Host tools OpenGOAL generates code with are built by its CMake for the host automatically only
 # in native builds; the Android build compiles the runtime and the extractor, and the GOAL game
 # code itself is compiled on the device by the extractor (--compile --instruction-set arm64).
@@ -42,7 +55,8 @@ cmake -S "$work" -B "$build" -G Ninja \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PROJECT_INCLUDE="$root/engines/opengoal/android.cmake" \
-  -DSDL_X11=OFF -DSDL_WAYLAND=OFF
+  -DSDL_X11=OFF -DSDL_WAYLAND=OFF \
+  -DCURL_ENABLE_SSL=OFF -DCURL_USE_OPENSSL=OFF -DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF
 cmake --build "$build" --target bolt-og-gk extractor
 
 strip="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)"
