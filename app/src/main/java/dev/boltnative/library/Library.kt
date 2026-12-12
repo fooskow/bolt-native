@@ -23,6 +23,10 @@ data class InstalledGame(
     val targetFps: Int = 60,
     val lastPlayedMs: Long = 0,
     val playMinutes: Long = 0,
+    /** Porting progress while SETTING_UP: 0..1, or -1 when the current step gives no measure. */
+    val progress: Float = 0f,
+    /** What the porting is doing now ("Passo 2/3 · Conversione livelli"). */
+    val progressLabel: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("gameId", gameId).put("discPath", discPath).put("serial", serial)
@@ -31,6 +35,7 @@ data class InstalledGame(
         .put("driverOverride", driverOverride ?: JSONObject.NULL)
         .put("profile", profile).put("targetFps", targetFps)
         .put("lastPlayedMs", lastPlayedMs).put("playMinutes", playMinutes)
+        .put("progress", progress.toDouble()).put("progressLabel", progressLabel ?: JSONObject.NULL)
 
     companion object {
         fun fromJson(o: JSONObject) = InstalledGame(
@@ -46,6 +51,8 @@ data class InstalledGame(
             targetFps = o.optInt("targetFps", 60),
             lastPlayedMs = o.optLong("lastPlayedMs"),
             playMinutes = o.optLong("playMinutes"),
+            progress = o.optDouble("progress", 0.0).toFloat(),
+            progressLabel = if (o.isNull("progressLabel")) null else o.optString("progressLabel"),
         )
     }
 }

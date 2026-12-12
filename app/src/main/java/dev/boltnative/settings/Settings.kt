@@ -42,4 +42,9 @@ class Settings(context: Context) {
     var emulatorPackage: String?
         get() = prefs.getString("emulatorPackage", null)
         set(v) = prefs.edit().putString("emulatorPackage", v).apply()
+
+    /** The player's PS2 disc folder (a real path), scanned for portable games. */
+    var isoFolder: String?
+        get() = prefs.getString("isoFolder", null)
+        set(v) = prefs.edit().putString("isoFolder", v).apply()
 }

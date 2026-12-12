@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -131,9 +132,13 @@ fun GameTile(game: Game, inst: InstalledGame?, accent: Color, onClick: () -> Uni
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.2f), contentAlignment = Alignment.Center) {
-            SaveCube(accent, Modifier.size(96.dp), spinning = inst?.state == InstallState.READY)
-            TierBadge(game, Modifier.align(Alignment.TopEnd))
+        // The game's cover (PS2 box proportions), the spinning save cube while it loads or if none.
+        Box(Modifier.fillMaxWidth().aspectRatio(0.72f), contentAlignment = Alignment.Center) {
+            dev.boltnative.covers.GameCover(
+                game,
+                Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
+            ) { SaveCube(accent, Modifier.size(96.dp), spinning = inst?.state == InstallState.READY) }
+            TierBadge(game, Modifier.align(Alignment.TopEnd).padding(4.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(game.title, style = MaterialTheme.typography.titleMedium, color = Ps2.Ice, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -142,6 +147,17 @@ fun GameTile(game: Game, inst: InstalledGame?, accent: Color, onClick: () -> Uni
             Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(labelColor))
             Spacer(Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.labelSmall, color = labelColor)
+        }
+        if (inst?.state == InstallState.SETTING_UP) {
+            Spacer(Modifier.height(6.dp))
+            if (inst.progress < 0f) {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp), color = accent)
+            } else {
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { inst.progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(4.dp), color = accent,
+                )
+            }
         }
     }
 }

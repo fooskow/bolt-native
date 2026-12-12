@@ -98,7 +98,10 @@ class DiscImporter(private val context: Context, private val library: Library, p
     /** Adds (or replaces) the library entry for an identified disc. */
     fun register(game: Game, version: String?, identity: Identity, disc: File) {
         val old = library.get(game.id)
-        if (old != null && old.discPath != disc.path) File(old.discPath).takeIf { it.exists() }?.delete()
+        // Only Bolt's own copies are deleted: a disc read in place from the player's folder is theirs.
+        if (old != null && old.discPath != disc.path) {
+            File(old.discPath).takeIf { it.exists() && it.parentFile?.canonicalPath == library.discsDir.canonicalPath }?.delete()
+        }
         library.put(
             InstalledGame(
                 gameId = game.id,

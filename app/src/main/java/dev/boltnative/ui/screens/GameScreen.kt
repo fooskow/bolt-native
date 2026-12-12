@@ -30,6 +30,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import dev.boltnative.catalog.Tier
 import androidx.compose.runtime.getValue
@@ -118,8 +119,11 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-                SaveCube(accent, Modifier.size(140.dp), spinning = inst?.state == InstallState.READY)
+            Box(Modifier.width(150.dp).height(208.dp), contentAlignment = Alignment.Center) {
+                dev.boltnative.covers.GameCover(
+                    game,
+                    Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+                ) { SaveCube(accent, Modifier.size(140.dp), spinning = inst?.state == InstallState.READY) }
             }
             Column(Modifier.weight(1f)) {
                 val (label, color) = stateLabel(inst)
@@ -139,6 +143,25 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = Ps2.Bad)
                 }
+            }
+        }
+        // Porting progress: which step, and how far, as the engine reports it.
+        if (inst != null && (inst.state == InstallState.SETTING_UP || inst.state == InstallState.QUEUED)) {
+            Spacer(Modifier.height(12.dp))
+            val pct = (inst.progress.coerceIn(0f, 1f) * 100).toInt()
+            Text(
+                if (inst.state == InstallState.QUEUED) "In coda per il porting…"
+                else "${inst.progressLabel ?: "Porting in corso…"}  ·  $pct% totale",
+                style = MaterialTheme.typography.labelSmall, color = Ps2.Ice,
+            )
+            Spacer(Modifier.height(4.dp))
+            if (inst.state == InstallState.QUEUED || inst.progress < 0f) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp), color = accent)
+            } else {
+                LinearProgressIndicator(
+                    progress = { inst.progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(6.dp), color = accent,
+                )
             }
         }
         importProgress?.let {

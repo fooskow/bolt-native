@@ -292,4 +292,15 @@ class LogicTest {
         assertEquals(listOf("--te-iso", "\${DISC}"), tp.args)
         for (g in catalog.games.filter { it.tier == Tier.SOON }) assertEquals("pending", g.engine)
     }
+
+    @Test
+    fun progressParserReadsEngineOutput() {
+        val p = dev.boltnative.build.ProgressParser
+        fun near(a: Float, b: Float?) = assertTrue("$a vs $b", b != null && kotlin.math.abs(a - b) < 0.001f)
+        near(0.42f, p.fraction("converting levels 42%"))
+        near(0.15f, p.fraction("[12/80] veldin.wad"))
+        near(0.5f, p.fraction("level 3 / 6: done"))
+        assertNull(p.fraction("reading /data/user/0/files/a/b"))
+        assertNull(p.fraction("no numbers here"))
+    }
 }

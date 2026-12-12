@@ -7,6 +7,9 @@ commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 ## Prossima versione
 
 ### Novità
+- Cartella dei dischi: scegli la cartella con le ISO e Bolt riconosce da solo i giochi che può portare, senza copiarli
+- Copertine dei giochi nella libreria e nella pagina del gioco
+- Barra di avanzamento del porting: passo in corso e percentuale totale, anche nella libreria
 - Sly Cooper 1, 2 e 3 integrati in Bolt con SafeHouse: importi il disco, Bolt lo installa e lo avvia, tutto dentro l'app (Sly 3 è ancora incompleto lato SafeHouse)
 - Crash Twinsanity integrato con TwinPocket, il port nativo Android ARM64
 - Schede oneste per ogni gioco: cosa è giocabile oggi, cosa è sperimentale e cosa arriverà

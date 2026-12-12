@@ -39,33 +39,59 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val inst = Bolt.library.get(gameId) ?: return@withContext Result.failure()
         val engine = Bolt.engines[game.engine] ?: return@withContext Result.failure()
         val log = Bolt.library.logFile(gameId).apply { writeText("Bolt Native — setup di ${game.title}\n") }
-        Bolt.library.update(gameId) { it.copy(state = InstallState.SETTING_UP, failure = null) }
+        Bolt.library.update(gameId) {
+            it.copy(state = InstallState.SETTING_UP, failure = null, progress = 0f, progressLabel = "Preparazione…")
+        }
+        // Progress for the game page: at most twice a second (the library is a JSON file).
+        var lastPublish = 0L
+        fun publish(fraction: Float, label: String, force: Boolean = false) {
+            val now = System.currentTimeMillis()
+            if (!force && now - lastPublish < 500) return
+            lastPublish = now
+            Bolt.library.update(gameId) { it.copy(progress = fraction, progressLabel = label) }
+        }
 
         val installer = EngineInstaller(applicationContext)
         val runner = ProcessRunner(applicationContext)
         try {
             setForeground(foreground(game.title, "Preparazione…", 0))
             installer.ensureProjectBundle(game, engine)
-            installer.ensureIso(inst, engine) { done, total ->
-                if (total > 0) setForegroundAsync(foreground(game.title, "Conversione in ISO", (done * 100 / total).toInt()))
+            val plan = installer.plan(game, inst)
+            // The disc conversion (when the engine needs a plain ISO) counts as one more step.
+            val needsIso = installer.isoPathFor(inst, engine)?.let { !File(it).exists() } == true
+            val total = plan.steps.size + (if (needsIso) 1 else 0)
+            installer.ensureIso(inst, engine) { done, size ->
+                if (size > 0) {
+                    val f = done.toFloat() / size
+                    setForegroundAsync(foreground(game.title, "Conversione del disco in ISO", (f * 100).toInt()))
+                    publish(f / total.coerceAtLeast(1), "Passo 1/$total · Conversione del disco in ISO")
+                }
                 !isStopped
             }
-            val plan = installer.plan(game, inst)
+            val offset = if (needsIso) 1 else 0
             plan.steps.forEachIndexed { i, step ->
                 if (isStopped) throw InterruptedException("annullato")
-                val label = "${i + 1}/${plan.steps.size} · ${step.label}"
+                val n = i + offset
+                val label = "Passo ${n + 1}/$total · ${step.label}"
                 setForeground(foreground(game.title, label, -1))
+                publish(n.toFloat() / total, label, force = true)
                 runner.run(
                     step = step,
                     args = plan.placeholders.expandAll(step.args),
                     env = plan.placeholders.expandEnv(step.env),
                     cwd = step.cwd?.let { File(plan.placeholders.expand(it)) },
                     log = log,
-                    onLine = { },
+                    onLine = { line ->
+                        // Engines print their own progress ("42%", "[12/80]"): use it when there.
+                        ProgressParser.fraction(line)?.let { f ->
+                            publish((n + f) / total, "$label · ${(f * 100).toInt()}%")
+                            setForegroundAsync(foreground(game.title, label, ((n + f) / total * 100).toInt()))
+                        }
+                    },
                     isCancelled = { isStopped },
                 )
             }
-            Bolt.library.update(gameId) { it.copy(state = InstallState.READY) }
+            Bolt.library.update(gameId) { it.copy(state = InstallState.READY, progress = 1f, progressLabel = null) }
             Result.success()
         } catch (e: InterruptedException) {
             Bolt.library.update(gameId) { it.copy(state = InstallState.NOT_SET_UP) }

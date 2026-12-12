@@ -66,7 +66,9 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
             IconButton(onClick = onDrivers) { Icon(Icons.Outlined.Memory, "Driver GPU", tint = Ps2.Crystal) }
             IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, "Impostazioni", tint = Ps2.Crystal) }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+        IsoFolderPanel()
+        Spacer(Modifier.height(12.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(series, key = { it.id }) { s ->
                 val selected = s.id == tab
