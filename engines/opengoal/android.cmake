@@ -26,6 +26,13 @@ cmake_policy(SET CMP0079 NEW)
 
 set(STATICALLY_LINK OFF CACHE BOOL "" FORCE)
 add_compile_definitions(OTTSEL_GLES BOLT_ANDROID)
+# Recent NDK libc++ no longer leaks <cstdlib>/<cstring>/... through other headers;
+# bundled third-party code (fmt, etc.) relied on that. Force them in for C++ only.
+add_compile_options(
+  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdlib>"
+  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstring>"
+  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdint>"
+  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdio>")
 
 function(bolt_android_finalize)
   # Force-include the GLES compatibility header in the renderer sources only, as Ottsel does.

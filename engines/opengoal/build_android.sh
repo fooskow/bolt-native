@@ -57,7 +57,7 @@ cmake -S "$work" -B "$build" -G Ninja \
   -DCMAKE_PROJECT_INCLUDE="$root/engines/opengoal/android.cmake" \
   -DSDL_X11=OFF -DSDL_WAYLAND=OFF \
   -DCURL_ENABLE_SSL=OFF -DCURL_USE_OPENSSL=OFF -DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF
-cmake --build "$build" --target bolt-og-gk extractor
+cmake --build "$build" --target bolt-og-gk extractor -- -k 0
 
 strip="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)"
 cp -f "$build/libbolt-og-gk.so" "$out/libbolt-og-gk.so"
