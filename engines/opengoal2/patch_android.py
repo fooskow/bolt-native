@@ -110,6 +110,11 @@ if "defined(__linux) && !defined(__ANDROID__)" not in s:
     # macOS's stub branch (POSIX ThreadID, no debugger) serves Android as well.
     assert s.count("#elif __APPLE__\n") == 1, "xdbg.cpp: macOS stub branch"
     s = s.replace("#elif __APPLE__\n", "#elif defined(__APPLE__) || defined(__ANDROID__)\n")
+    # That branch only declares attach_and_break (macOS never links the debugger): define it here.
+    old_decl = "bool attach_and_break(const ThreadID& tid);\n"
+    assert s.count(old_decl) == 1, "xdbg.cpp: attach_and_break declaration"
+    s = s.replace(old_decl, "#ifdef __ANDROID__\nbool attach_and_break(const ThreadID& tid) {\n  return false;\n}\n"
+                  "#else\n" + old_decl + "#endif\n")
     xdbg.write_text(s)
     print(f"patched: {xdbg}")
 
