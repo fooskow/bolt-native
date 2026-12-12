@@ -8,8 +8,8 @@ class Settings(context: Context) {
 
     /** Heavy setup steps (GOAL compilation, light probes) only while charging. */
     var buildOnlyWhileCharging: Boolean
-        get() = prefs.getBoolean("buildOnlyWhileCharging", true)
-        set(v) = prefs.edit().putBoolean("buildOnlyWhileCharging", v).apply()
+        get() = prefs.getBoolean("buildOnlyWhileCharging2", false)
+        set(v) = prefs.edit().putBoolean("buildOnlyWhileCharging2", v).apply()
 
     /** Driver package id used when a game has no override; null = system driver. */
     var defaultDriver: String?

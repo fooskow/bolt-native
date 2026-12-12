@@ -322,4 +322,18 @@ class LogicTest {
         assertEquals("disco non valido", err.error)
         assertNull(dev.boltnative.engine.HostedProgress.parse("niente"))
     }
+
+    @Test
+    fun engineSettingsFollowTheGamePage() {
+        val es = dev.boltnative.engine.EngineSettings
+        val o30 = dev.boltnative.engine.EngineSettings.Options(30, "eco")
+        assertEquals("(settings\n  (fps 30)\n  (vsync #t))", es.openGoal("(settings\n  (fps 60)\n  (vsync #t))", o30))
+        val rac = es.openRac("frame_rate = display\nvsync = on\n", o30)
+        assertTrue(rac.contains("frame_rate = 30") && rac.contains("render_scale = 75") && rac.contains("vsync = on"))
+        assertEquals("video.frame_rate = 30\n", es.twinPocket("", o30))
+        assertTrue(es.twinPocket("[video]\nframe_rate = 60\nscale = 2\n", o30).contains("frame_rate = 30"))
+        val sly = es.safeHouse("[Display]\nAspect Ratio = 16:9\nFrame Rate Limit = 60\n\n[Audio]\nVolume = 1\n", dev.boltnative.engine.EngineSettings.Options(120, "balanced"))
+        assertTrue(sly.contains("Frame Rate Limit = 120") && sly.contains("[Audio]") && sly.contains("Aspect Ratio = 16:9"))
+        assertTrue(es.safeHouse("", o30).contains("[Display]\nFrame Rate Limit = 30"))
+    }
 }

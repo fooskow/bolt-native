@@ -294,10 +294,64 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                 }, accent = Ps2.Dim)
             }
         }
-        if (inst?.state == InstallState.QUEUED && Bolt.settings.buildOnlyWhileCharging) {
+        // What the port is doing, in plain words: why it waits, or the engine's latest output lines.
+        if (inst != null && (inst.state == InstallState.QUEUED || inst.state == InstallState.SETTING_UP)) {
+            var waiting by remember { mutableStateOf<List<String>>(emptyList()) }
+            var workState by remember { mutableStateOf<String?>(null) }
+            var tail by remember { mutableStateOf<List<String>>(emptyList()) }
+            val queuedSince = remember(inst.state) { System.currentTimeMillis() }
+            LaunchedEffect(inst.state) {
+                val wm = androidx.work.WorkManager.getInstance(ctx)
+                while (true) {
+                    val infos = withContext(Dispatchers.IO) {
+                        runCatching { wm.getWorkInfosForUniqueWork(SetupWorker.uniqueName(gameId)).get() }.getOrDefault(emptyList())
+                    }
+                    val live = infos.firstOrNull { !it.state.isFinished }
+                    workState = live?.state?.name
+                    if (live == null) {
+                        // The library says queued/running but no work exists: the port stopped. Say so.
+                        val failed = infos.firstOrNull { it.state == androidx.work.WorkInfo.State.FAILED }
+                        val err = failed?.outputData?.getString("error")
+                        Bolt.library.update(gameId) {
+                            if (it.state == InstallState.QUEUED || it.state == InstallState.SETTING_UP)
+                                it.copy(state = if (err != null) InstallState.FAILED else InstallState.NOT_SET_UP,
+                                    failure = err ?: "Il porting si è fermato prima di finire: premi «Installa» per ripartire.")
+                            else it
+                        }
+                        break
+                    }
+                    waiting = if (inst.state == InstallState.QUEUED) withContext(Dispatchers.IO) { SetupWorker.waitingFor(ctx, gameId) } else emptyList()
+                    tail = withContext(Dispatchers.IO) {
+                        runCatching { Bolt.library.logFile(gameId).readLines().filter { it.isNotBlank() }.takeLast(6) }.getOrDefault(emptyList())
+                    }
+                    delay(1000)
+                }
+            }
             Spacer(Modifier.height(8.dp))
-            Text("In coda: partirà quando il Thor è in carica (Impostazioni → solo in carica).",
-                style = MaterialTheme.typography.bodyMedium, color = Ps2.Warn)
+            if (inst.state == InstallState.QUEUED) {
+                val secs = (System.currentTimeMillis() - queuedSince) / 1000
+                Text(
+                    when {
+                        waiting.isNotEmpty() -> "In coda, in attesa che: " + waiting.joinToString("; ")
+                        secs > 15 -> "In coda da ${secs}s ma Android non l'ha ancora avviato (stato: ${workState ?: "?"}). Premi «Avvia subito»."
+                        else -> "In coda: parte tra un attimo…"
+                    },
+                    style = MaterialTheme.typography.bodyMedium, color = Ps2.Warn,
+                )
+                Spacer(Modifier.height(6.dp))
+                Ps2Button("Avvia subito", { SetupWorker.enqueue(ctx, gameId, now = true) }, accent = accent)
+            }
+            if (tail.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                GlassPanel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("ULTIME RIGHE DEL MOTORE", style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
+                        tail.forEach {
+                            Text(it.take(160), style = MaterialTheme.typography.labelSmall, color = Ps2.Ice, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
         message?.let {
             Spacer(Modifier.height(10.dp))
@@ -343,6 +397,12 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
 private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: String?, customDriver: Boolean) {
     GlassPanel(Modifier.fillMaxWidth()) {
         Column {
+            Text(
+                "Valgono a ogni avvio: cambiale quando vuoi, prima o dopo il porting. Bolt le scrive nelle impostazioni del motore " +
+                    "(frame rate del gioco, qualità) appena prima di farlo partire.",
+                style = MaterialTheme.typography.labelSmall, color = Ps2.Dim,
+            )
+            Spacer(Modifier.height(10.dp))
             Text("PROFILO", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

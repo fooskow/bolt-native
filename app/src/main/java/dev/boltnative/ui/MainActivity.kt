@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+        Thread({ runCatching { dev.boltnative.build.SetupWorker.reconcile(applicationContext) } }, "bolt-reconcile").start()
         enableEdgeToEdge()
         intent?.getStringExtra(EXTRA_OPEN_GAME)?.let { pendingGame.value = it }
         setContent { BoltTheme { BoltApp() } }

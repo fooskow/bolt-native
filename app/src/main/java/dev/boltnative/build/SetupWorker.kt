@@ -125,13 +125,15 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         const val KEY_GAME = "game"
         private const val CHAIN = "bolt-setup"
 
-        fun enqueue(context: Context, gameId: String) {
+        /**
+         * Queues one game's port. Each game has its own work (never chained behind another game's,
+         * which could wait forever). `now`: no conditions at all, for "Avvia subito".
+         */
+        fun enqueue(context: Context, gameId: String, now: Boolean = false) {
             val game = Bolt.catalog.game(gameId) ?: return
             val inst = Bolt.library.get(gameId) ?: return
             val heavy = runCatching { EngineInstaller(context).plan(game, inst).heavy }.getOrDefault(true)
-            val constraints = Constraints.Builder()
-                .setRequiresBatteryNotLow(true)
-                .setRequiresStorageNotLow(true)
+            val constraints = if (now) Constraints.NONE else Constraints.Builder()
                 .setRequiresCharging(heavy && Bolt.settings.buildOnlyWhileCharging)
                 .build()
             val req = OneTimeWorkRequestBuilder<SetupWorker>()
@@ -139,11 +141,49 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 .setInputData(workDataOf(KEY_GAME to gameId))
                 .addTag("setup-$gameId")
                 .build()
-            Bolt.library.update(gameId) { it.copy(state = InstallState.QUEUED, failure = null) }
-            WorkManager.getInstance(context).enqueueUniqueWork(CHAIN, ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+            Bolt.library.update(gameId) {
+                it.copy(state = InstallState.QUEUED, failure = null, progress = 0f, progressLabel = null)
+            }
+            WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(gameId), ExistingWorkPolicy.REPLACE, req)
+        }
+
+        fun uniqueName(gameId: String) = "$CHAIN-$gameId"
+
+        /**
+         * At start: drops the old shared queue (a port could wait there behind another game forever)
+         * and gives back every game the library says is queued or running but has no live work.
+         */
+        fun reconcile(context: Context) {
+            val wm = WorkManager.getInstance(context)
+            wm.cancelUniqueWork(CHAIN)
+            for (g in Bolt.library.all()) {
+                if (g.state != InstallState.QUEUED && g.state != InstallState.SETTING_UP) continue
+                val infos = runCatching { wm.getWorkInfosForUniqueWork(uniqueName(g.gameId)).get() }.getOrDefault(emptyList())
+                if (infos.none { !it.state.isFinished }) {
+                    Bolt.library.update(g.gameId) {
+                        it.copy(state = InstallState.NOT_SET_UP, progress = 0f, progressLabel = null,
+                            failure = "Il porting precedente si era fermato: premi «Installa» per ripartire.")
+                    }
+                }
+            }
+        }
+
+        /** Why a queued port has not started: the conditions it is waiting for, in words. */
+        fun waitingFor(context: Context, gameId: String): List<String> {
+            val game = Bolt.catalog.game(gameId) ?: return emptyList()
+            val inst = Bolt.library.get(gameId) ?: return emptyList()
+            val heavy = runCatching { EngineInstaller(context).plan(game, inst).heavy }.getOrDefault(true)
+            val out = mutableListOf<String>()
+            val battery = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val plugged = (battery?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+            if (heavy && Bolt.settings.buildOnlyWhileCharging && !plugged) {
+                out += "il Thor non è in carica (Impostazioni → «Installazioni pesanti solo in carica» è attivo)"
+            }
+            return out
         }
 
         fun cancel(context: Context, gameId: String) {
+            WorkManager.getInstance(context).cancelUniqueWork(uniqueName(gameId))
             WorkManager.getInstance(context).cancelAllWorkByTag("setup-$gameId")
             Bolt.library.update(gameId) { it.copy(state = InstallState.NOT_SET_UP) }
         }

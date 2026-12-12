@@ -62,7 +62,7 @@ class LaunchPlanner(private val context: Context) {
         val ph = installer.placeholders(game, effective, installer.isoPathFor(effective, engine) ?: effective.discPath)
 
         var engineEnv = emptyMap<String, String>()
-        val args: List<String> = if (engine.actionsFile != null) {
+        val args: List<String> = (if (engine.actionsFile != null) {
             val bundle = installer.ensureOpenRacBundle()
             val root = installer.ensureOpenRacRoot(game.id, bundle)
             engineEnv = installer.openRacEnv(bundle, root)
@@ -73,7 +73,7 @@ class LaunchPlanner(private val context: Context) {
             ph.expandAll(upstream)
         } else {
             ph.expandAll(launch.args)
-        }
+        }) + applyOptions(game, engine, effective)
         val env = engineEnv + ph.expandEnv(launch.env) + mapOf(
             "BOLT_GAME" to game.id,
             "BOLT_TARGET_FPS" to inst.targetFps.toString(),
@@ -93,6 +93,37 @@ class LaunchPlanner(private val context: Context) {
             .putExtra(EngineActivity.EXTRA_TELEMETRY, Bolt.library.telemetryFile(game.id).path)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Plan.Native(intent, notice)
+    }
+
+    /**
+     * The game page's options (frame rate, profile) written into the engine's own settings right
+     * before each start (EngineSettings): they apply at every launch, before or after the port.
+     * Returns extra arguments for engines that take their settings file on the command line.
+     */
+    private fun applyOptions(game: Game, engine: dev.boltnative.engine.EngineSpec, inst: InstalledGame): List<String> {
+        val o = dev.boltnative.engine.EngineSettings.Options(inst.targetFps, inst.profile)
+        val es = dev.boltnative.engine.EngineSettings
+        val key = game.engineGame ?: game.id
+        when (engine.id) {
+            "opengoal", "opengoal2" ->
+                es.edit(File(Bolt.library.configDir(game.id), "OpenGOAL/$key/settings/pc-settings.gc"), create = false) { es.openGoal(it, o) }
+            "openrac" -> {
+                val f = File(Bolt.library.dataDir(game.id), "openrac-settings.ini")
+                es.edit(f, create = true) { es.openRac(it, o) }
+                return listOf("--settings", f.path)
+            }
+            "twinpocket" -> {
+                val dir = File(context.filesDir, "game")
+                val f = if (File(dir, "ps2r.ini").exists()) File(dir, "ps2r.ini") else File(dir, "userdata/ps2r.ini")
+                es.edit(f, create = true) { es.twinPocket(it, o) }
+            }
+            "safehouse" -> {
+                val base = File(context.filesDir, "config/SafeHouse")
+                val f = if (key == "sly1") File(base, "Settings.ini") else File(base, "$key/Settings.ini")
+                es.edit(f, create = true) { es.safeHouse(it, o) }
+            }
+        }
+        return emptyList()
     }
 
     /** True when the hosted engine was built into this APK. */
@@ -138,6 +169,7 @@ class LaunchPlanner(private val context: Context) {
         val iso = installer.isoPathFor(inst, engine) ?: inst.discPath
         if (install && !File(iso).isFile) return Plan.NotReady("Il disco non è ancora pronto: premi «Prepara disco»")
         val ph = installer.placeholders(game, inst, iso)
+        if (!install) applyOptions(game, engine, inst)
         val args = ph.expandAll(if (install) h.install else h.play)
         val intent = Intent().setClassName(context, h.activity)
             .putExtra("arguments", args.toTypedArray())
