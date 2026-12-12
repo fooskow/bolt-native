@@ -31,10 +31,11 @@ set(STATICALLY_LINK ON CACHE BOOL "" FORCE)
 add_compile_definitions(OTTSEL_GLES BOLT_ANDROID MAP_32BIT=0)
 # Every ARMv8.2 core (the Thor's included) has the CRC32 instructions common/util/crc32.h uses.
 add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:-march=armv8.2-a+crc>")
-# Bionic has pthread and rt inside libc: empty stand-ins satisfy OpenGOAL's "-lpthread"/"-lrt".
+# Bionic has pthread and rt in libc and libc++ has <filesystem> built in: empty stand-ins satisfy
+# OpenGOAL's "-lpthread", "-lrt" and "-lstdc++fs".
 set(bolt_stub_dir "${CMAKE_BINARY_DIR}/bolt-stub-libs")
 file(MAKE_DIRECTORY "${bolt_stub_dir}")
-foreach(lib pthread rt)
+foreach(lib pthread rt stdc++fs)
   file(WRITE "${bolt_stub_dir}/lib${lib}.a" "!<arch>\n")
 endforeach()
 add_link_options("-L${bolt_stub_dir}")
