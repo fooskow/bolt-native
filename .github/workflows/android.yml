@@ -129,7 +129,15 @@ jobs:
           restore-keys: work-${{ matrix.engine }}-
       - name: Fetch pinned sources
         if: steps.out.outputs.cache-hit != 'true'
-        run: python3 scripts/fetch_engines.py ${{ matrix.sources }}
+        run: |
+          # Large repositories over HTTP/2 sometimes drop mid-transfer: HTTP/1.1, and retries.
+          git config --global http.version HTTP/1.1
+          git config --global http.postBuffer 524288000
+          for i in 1 2 3 4; do
+            python3 scripts/fetch_engines.py ${{ matrix.sources }} && exit 0
+            echo "fetch failed, retry $i"; sleep $((i * 30))
+          done
+          exit 1
       - name: Build
         id: build
         if: steps.out.outputs.cache-hit != 'true'
