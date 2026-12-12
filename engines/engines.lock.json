@@ -56,6 +56,11 @@
       "ref": "8d56ba65d345a9355b374d4e2d7dfaa89bafff9b",
       "why": "Crash Twinsanity, native Android ARM64 (decompilation + NativeEE)."
     },
+    "sdl2-compat": {
+      "repo": "https://github.com/libsdl-org/sdl2-compat",
+      "ref": "866484e4663eac0cff1936abf050deb0b84d6d31",
+      "why": "TwinPocket is an SDL2 app: sdl2-compat gives it the SDL2 API on top of the one libSDL3.so all engines share. Checked to build against SDL release-3.4.18 headers."
+    },
     "safehouse": {
       "repo": null,
       "ref": null,

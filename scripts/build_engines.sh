@@ -9,7 +9,7 @@
 # plus the CI summary say exactly what is in the APK. SDL is required (every engine needs it).
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-all=(sdl openrac opengoal)
+all=(sdl openrac opengoal twinpocket)
 wanted=("$@")
 [ ${#wanted[@]} -eq 0 ] && wanted=("${all[@]}")
 

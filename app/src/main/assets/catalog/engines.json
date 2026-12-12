@@ -132,24 +132,23 @@
     "twinpocket": {
       "name": "TwinPocket (Crash Twinsanity)",
       "kind": "decompilation",
-      "license": "see upstream LICENSE",
+      "license": "MIT (TwinsanityEvolved / TwinPocket), LGPL (FFmpeg)",
       "upstream": "https://github.com/GU12LHERME/TwinPocket",
       "renderer": "gles",
       "customDriver": false,
       "adpf": "bolt",
-      "_integration": "TwinPocket's runner is an SDL2 app (libmain.so). Bolt links it against sdl2-compat over the same SDL3 the other engines use, so one SDLActivity serves every engine.",
+      "_integration": "TwinPocket's runner (upstream libmain.so) built with its own recipe, linked against sdl2-compat over Bolt's SDL3 so one SDLActivity serves every engine. Disc passed as --te-iso; settings and memory cards in files/game, as in the TwinPocket app.",
       "setup": [],
       "launch": {
         "library": "bolt-twinsanity",
         "args": [
-          "--disc",
-          "${DISC}",
-          "--data",
-          "${DATA}"
+          "--te-iso",
+          "${DISC}"
         ],
         "env": {}
       },
-      "status": "adapter-draft"
+      "status": "building",
+      "needsIso": true
     },
     "icopc": {
       "name": "ico-pc",
