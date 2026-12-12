@@ -112,7 +112,8 @@ jobs:
     steps:
       - name: Releases need the stable signing key
         if: env.HAS_SIGNING_KEY != 'true'
-        run: echo "::warning::Nessuna chiave di firma nei secrets: niente release (un APK firmato con chiavi diverse non si installa sopra quello precedente)."
+        run: |
+          echo "::warning::Nessuna chiave di firma nei secrets - niente release (un APK firmato con chiavi diverse non si installa sopra quello precedente)."
       - uses: actions/checkout@v4
         if: env.HAS_SIGNING_KEY == 'true'
         with: { fetch-depth: 200 }
