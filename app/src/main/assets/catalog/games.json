@@ -70,8 +70,8 @@
       "series": "jak",
       "title": "Jak II",
       "year": 2003,
-      "tier": "soon",
-      "engine": "pending",
+      "tier": "B",
+      "engine": "opengoal2",
       "companion": "jak2",
       "serials": [
         {
@@ -99,24 +99,24 @@
           "source": "OpenGOAL jak2_config.jsonc"
         }
       ],
-      "status": "OpenGOAL lo porta completo su PC. Su Android il runtime ARM64 che Bolt usa oggi (quello di Ottsel) copre solo Jak 1: per questo gioco serve il lavoro ARM64 del port Switch, che sto integrando. Arriva con un aggiornamento.",
-      "boost": [],
+      "status": "OpenGOAL: completo su PC. Su Android usa il port Switch di OpenGOAL (runtime ARM64 per tutti e tre i giochi, correzioni provate su hardware vero) con il livello OpenGL ES di Ottsel: prima versione Android, sperimentale finché non è provata sul Thor.",
+      "boost": [
+        "✓ Runtime ARM64 del port Switch (ponti GOAL, trampolini mips2c)",
+        "→ Telemetria companion"
+      ],
       "defaults": {
         "fps": 30,
         "profile": "balanced"
       },
-      "nativeWatch": {
-        "engine": "opengoal",
-        "engineGame": "jak2"
-      }
+      "engineGame": "jak2"
     },
     {
       "id": "jak3",
       "series": "jak",
       "title": "Jak 3",
       "year": 2004,
-      "tier": "soon",
-      "engine": "pending",
+      "tier": "B",
+      "engine": "opengoal2",
       "companion": "jak3",
       "serials": [
         {
@@ -138,16 +138,16 @@
           "source": "OpenGOAL jak3_config.jsonc"
         }
       ],
-      "status": "OpenGOAL lo porta completo su PC. Su Android il runtime ARM64 che Bolt usa oggi (quello di Ottsel) copre solo Jak 1: per questo gioco serve il lavoro ARM64 del port Switch, che sto integrando. Arriva con un aggiornamento.",
-      "boost": [],
+      "status": "OpenGOAL: completo su PC. Su Android usa il port Switch di OpenGOAL (runtime ARM64 per tutti e tre i giochi, correzioni provate su hardware vero) con il livello OpenGL ES di Ottsel: prima versione Android, sperimentale finché non è provata sul Thor.",
+      "boost": [
+        "✓ Runtime ARM64 del port Switch (ponti GOAL, trampolini mips2c)",
+        "→ Telemetria companion"
+      ],
       "defaults": {
         "fps": 30,
         "profile": "eco"
       },
-      "nativeWatch": {
-        "engine": "opengoal",
-        "engineGame": "jak3"
-      }
+      "engineGame": "jak3"
     },
     {
       "id": "rac1",

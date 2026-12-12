@@ -50,6 +50,56 @@
       "needsIso": true,
       "projectBundle": "engines/opengoal-project.zip"
     },
+    "opengoal2": {
+      "name": "OpenGOAL (port Switch, Jak II e Jak 3)",
+      "kind": "decompilation",
+      "license": "ISC",
+      "upstream": "https://github.com/fildicio/jak-project-switch",
+      "renderer": "gles",
+      "customDriver": false,
+      "adpf": "bolt",
+      "setup": [
+        {
+          "id": "extract",
+          "label": "Estrazione disco, decompilazione e compilazione GOAL per ARM64",
+          "program": "lib:bolt-og2-extractor",
+          "args": [
+            "${DISC}",
+            "--game",
+            "${GAME}",
+            "--proj-path",
+            "${ENGINE_DIR}",
+            "--extract",
+            "--decompile",
+            "--compile",
+            "--instruction-set",
+            "arm64"
+          ],
+          "heavy": true,
+          "estimateMinutes": 25
+        }
+      ],
+      "launch": {
+        "library": "bolt-og2-gk",
+        "args": [
+          "-g",
+          "${GAME}",
+          "--proj-path",
+          "${ENGINE_DIR}",
+          "--config-path",
+          "${CONFIG}",
+          "--no-avx2"
+        ],
+        "env": {
+          "BOLT_TELEMETRY_FILE": "${TELEMETRY}",
+          "BOLT_TARGET_FPS": "${FPS}"
+        }
+      },
+      "needsIso": true,
+      "projectBundle": "engines/opengoal2-project.zip",
+      "_integration": "Jak II and Jak 3 run on OpenGOAL's Switch port (ARM64 runtime for every game, jak2/jak3 fixes) built as Linux AArch64, with Ottsel's additive OpenGL ES layer and a native OpenGL ES 3.2 context. Jak 1 stays on the Ottsel-based engine.",
+      "status": "building"
+    },
     "openrac": {
       "name": "OpenRAC",
       "kind": "decompilation",

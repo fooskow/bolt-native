@@ -66,6 +66,9 @@ jobs:
           - engine: opengoal
             sources: SDL opengoal ottsel jak-project-switch
             work: build/android/opengoal-unused
+          - engine: opengoal2
+            sources: SDL jak-project-switch ottsel
+            work: build/android/opengoal2-unused
           - engine: twinpocket
             sources: SDL twinpocket sdl2-compat
             work: build/android/twinpocket-deps
