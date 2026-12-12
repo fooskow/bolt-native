@@ -11,9 +11,18 @@
 #
 # The per-target work runs deferred, after OpenGOAL's own CMakeLists defined its targets.
 
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT BOLT_ANDROID_DRY_RUN)
   return()
 endif()
+# CMAKE_PROJECT_INCLUDE runs after every project() call, third-party subprojects included:
+# act only for OpenGOAL's own top-level project.
+if(NOT CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR OR BOLT_ANDROID_CMAKE_DONE)
+  return()
+endif()
+set(BOLT_ANDROID_CMAKE_DONE TRUE)
+
+# The finalizer links to OpenGOAL's `runtime` target, defined in game/: allowed with CMP0079.
+cmake_policy(SET CMP0079 NEW)
 
 set(STATICALLY_LINK OFF CACHE BOOL "" FORCE)
 add_compile_definitions(OTTSEL_GLES BOLT_ANDROID)
@@ -24,12 +33,18 @@ function(bolt_android_finalize)
   get_target_property(rt_dir runtime SOURCE_DIR)
   set(gles_compat "${CMAKE_SOURCE_DIR}/game/graphics/ottsel_gles_compat.h")
   foreach(src IN LISTS rt_sources)
-    if(src MATCHES "graphics/")
+    if(src MATCHES "graphics/" AND src MATCHES "\\.(cpp|cc|c)$")
+      # SOURCES holds paths relative to game/: make them absolute, or they would resolve here.
+      if(NOT IS_ABSOLUTE "${src}")
+        set(src "${rt_dir}/${src}")
+      endif()
       set_source_files_properties("${src}" TARGET_DIRECTORY runtime
         PROPERTIES COMPILE_OPTIONS "-include;${gles_compat}")
     endif()
   endforeach()
-  target_link_libraries(runtime GLESv3 EGL android log)
+  if(ANDROID)
+    target_link_libraries(runtime GLESv3 EGL android log)
+  endif()
 
   # libbolt-og-gk.so: OpenGOAL's main as SDL_main for SDLActivity.
   add_library(bolt-og-gk SHARED "${CMAKE_SOURCE_DIR}/game/main.cpp")

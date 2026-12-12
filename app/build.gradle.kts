@@ -17,7 +17,9 @@ val keystoreProps = Properties().apply {
 android {
     namespace = "dev.boltnative"
     compileSdk = 35
-    ndkVersion = "27.2.12479018"
+    // CI passes the NDK the engines were built with (BOLT_NDK_VERSION): app and engines must share
+    // one libc++_shared. r27 is the floor (libadrenotools, OpenRAC's std::atomic_ref needs newer).
+    ndkVersion = System.getenv("BOLT_NDK_VERSION") ?: "27.2.12479018"
 
     defaultConfig {
         applicationId = "dev.boltnative.app"

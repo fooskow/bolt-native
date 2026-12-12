@@ -38,7 +38,10 @@ jobs:
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" > /dev/null
+          "$SDKM" --install "cmake;3.22.1" "platforms;android-35" > /dev/null
+          # One NDK for the app and every engine (same libc++_shared): the runner's latest, as OpenRAC.
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "BOLT_NDK_VERSION=$(grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties" | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"
       - name: Pinned sources (OpenRAC actions.json; OpenGOAL proves Bolt's hooks still apply)
         run: python3 scripts/fetch_engines.py SDL libadrenotools libchdr openrac opengoal
       - name: Kotlin unit tests (catalog, engines, OpenRAC actions, drivers, thermal policy, telemetry ABI, updates)
@@ -57,13 +60,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
-      - name: NDK and CMake (runner's preinstalled SDK)
+      - name: NDK (runner's latest) and CMake
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          "$SDKM" --install "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          # One NDK for the app and every engine (same libc++_shared): the runner's latest, as OpenRAC.
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "BOLT_NDK_VERSION=$(grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties" | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"
+          grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties"
       - name: Host tools for the engines
         run: |
           sudo apt-get update -qq
