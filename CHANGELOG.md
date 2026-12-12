@@ -7,7 +7,7 @@ commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 ## Prossima versione
 
 ### Novità
-- Cartella dei dischi: scegli la cartella con le ISO e Bolt riconosce da solo i giochi che può portare, senza copiarli
+- Cartella dei dischi: scegli la cartella con i dump e nella griglia compaiono solo i giochi presenti che Bolt può portare, tutti insieme e senza schede (come in Peanuts Native)
 - Copertine dei giochi nella libreria e nella pagina del gioco
 - Collegamenti ai singoli giochi: "Crea collegamento" li mette sulla home o nel frontend con la copertina, e il link boltnative://play/<gioco> li avvia da Cocoon, ES-DE e simili
 - Jak II e Jak 3 su un secondo motore OpenGOAL (port Switch + OpenGL ES), sperimentali

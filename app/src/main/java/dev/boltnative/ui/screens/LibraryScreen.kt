@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.boltnative.Bolt
+import dev.boltnative.catalog.Tier
 import dev.boltnative.library.InstallState
 import dev.boltnative.ui.ps2.BoltMark
 import dev.boltnative.ui.ps2.GameTile
@@ -49,10 +50,15 @@ import dev.boltnative.ui.theme.Ps2
 @Composable
 fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSettings: () -> Unit) {
     val version = rememberLibraryVersion()
-    var tab by rememberSaveable { mutableStateOf("jak") }
     val catalog = Bolt.catalog
-    val series = catalog.series
-    val accent = Color(series.firstOrNull { it.id == tab }?.accent ?: 0xFF7FD3FFL)
+    // As in Peanuts Native: one grid with only the games found among the player's discs that Bolt
+    // can port, in catalog order. Games without a native port yet never show up here.
+    val games = remember(version) {
+        catalog.games.filter { g ->
+            val inst = Bolt.library.get(g.id)
+            g.tier != Tier.SOON && inst != null && java.io.File(inst.discPath).exists()
+        }
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -60,34 +66,15 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("BOLT NATIVE", style = MaterialTheme.typography.headlineSmall, color = Ps2.Ice)
-                val ready = Bolt.library.all().count { it.state == InstallState.READY }
-                Text("$ready pronti · ${catalog.games.size} giochi in catalogo", style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
+                val ready = games.count { Bolt.library.get(it.id)?.state == InstallState.READY }
+                Text("${games.size} giochi da portare · $ready pronti", style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
             }
             IconButton(onClick = onDrivers) { Icon(Icons.Outlined.Memory, "Driver GPU", tint = Ps2.Crystal) }
             IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, "Impostazioni", tint = Ps2.Crystal) }
         }
         Spacer(Modifier.height(12.dp))
-        IsoFolderPanel()
-        Spacer(Modifier.height(12.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(series, key = { it.id }) { s ->
-                val selected = s.id == tab
-                val c = Color(s.accent)
-                Text(
-                    s.title.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) Ps2.Void else c,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (selected) c else Color.Transparent)
-                        .clickable { tab = s.id }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-        }
+        IsoFolderPanel(hasGames = games.isNotEmpty())
         Spacer(Modifier.height(14.dp))
-        // `version` makes the grid re-read the library after imports and installs.
-        val games = remember(tab, version) { catalog.gamesIn(tab) }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(170.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -95,6 +82,7 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             items(games, key = { it.id }) { g ->
+                val accent = Color(catalog.series.firstOrNull { it.id == g.series }?.accent ?: 0xFF7FD3FFL)
                 GameTile(g, Bolt.library.get(g.id), accent) { onOpenGame(g.id) }
             }
         }

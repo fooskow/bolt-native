@@ -51,7 +51,7 @@ private object FolderScanState {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun IsoFolderPanel() {
+fun IsoFolderPanel(hasGames: Boolean) {
     val ctx = LocalContext.current
     val scanner = remember { FolderScanner(ctx) }
     val scope = rememberCoroutineScope()
@@ -77,14 +77,10 @@ fun IsoFolderPanel() {
             }
             when (result) {
                 is FolderScanner.Result.Ok -> {
-                    val added = withContext(Dispatchers.IO) { scanner.addAll(result.found) }
-                    val portable = result.found.filter { it.game != null }
-                    summary = buildString {
-                        append("${portable.size} giochi portabili trovati")
-                        if (added > 0) append(", $added aggiunti alla libreria")
-                        if (portable.isNotEmpty()) append(": " + portable.joinToString { it.game!!.title })
-                    }
-                    unknown = result.found.filter { it.game == null }.map { "${it.file.name} (${it.serial})" }
+                    withContext(Dispatchers.IO) { scanner.addAll(result.found) }
+                    val portable = result.found.count { it.game != null && it.game.tier != dev.boltnative.catalog.Tier.SOON }
+                    summary = if (portable == 0) "Nessun gioco portabile in questa cartella" else null
+                    unknown = emptyList()
                 }
                 is FolderScanner.Result.NeedsAccess -> summary = result.reason
                 is FolderScanner.Result.Failed -> summary = result.reason
@@ -119,49 +115,36 @@ fun IsoFolderPanel() {
     }
 
     GlassPanel(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp)) {
-            Text("CARTELLA DEI DISCHI PS2", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                folder ?: "Scegli la cartella con le tue ISO (o CHD, CSO, BIN): Bolt riconosce da solo i giochi che può portare.",
-                style = MaterialTheme.typography.bodyMedium, color = Ps2.Ice,
-            )
-            if (!hasAccess) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Serve l'accesso a tutti i file: così i dischi restano dove sono, senza copie da 4-8 GB.",
-                    style = MaterialTheme.typography.bodyMedium, color = Ps2.Warn,
-                )
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("CARTELLA DEI DISCHI", style = MaterialTheme.typography.labelSmall, color = Ps2.Crystal)
+                    Text(
+                        folder ?: "Scegli la cartella con i tuoi dump PS2: compaiono qui sotto i giochi che Bolt può portare.",
+                        style = MaterialTheme.typography.bodyMedium, color = Ps2.Ice, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                if (!hasAccess && accessIntent != null) {
+                    Ps2Button("Consenti accesso", { ctx.startActivity(accessIntent) }, accent = Ps2.Warn)
+                    Spacer(Modifier.padding(4.dp))
+                }
+                Ps2Button(if (folder == null) "Scegli" else "Cambia", { picker.launch(null) })
+                if (folder != null && hasAccess) {
+                    Spacer(Modifier.padding(4.dp))
+                    Ps2Button("Aggiorna", { scan() }, accent = Ps2.Dim)
+                }
             }
             progress?.let { (i, n) ->
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (n == 0) "Cerco i dischi…" else "Riconosco i dischi: ${i}/${n}  $current",
-                    style = MaterialTheme.typography.labelSmall, color = Ps2.Dim,
-                )
+                Spacer(Modifier.height(6.dp))
                 if (n == 0) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Ps2.Crystal)
                 else LinearProgressIndicator(progress = { i.toFloat() / n }, modifier = Modifier.fillMaxWidth(), color = Ps2.Crystal)
             }
-            summary?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = Ps2.Ice)
-            }
-            if (unknown.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Senza port nativo per ora: " + unknown.joinToString(),
-                    style = MaterialTheme.typography.labelSmall, color = Ps2.Dim,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!hasAccess && accessIntent != null) {
-                    Ps2Button("Consenti accesso ai file", { ctx.startActivity(accessIntent) }, accent = Ps2.Warn)
-                }
-                Ps2Button(if (folder == null) "Scegli cartella" else "Cambia cartella", { picker.launch(null) })
-                if (folder != null && hasAccess) {
-                    Ps2Button("Scansiona di nuovo", { scan() }, accent = Ps2.Dim)
-                }
+            if (!hasAccess) {
+                Text("Serve l'accesso a tutti i file: i dischi restano dove sono, senza copie.",
+                    style = MaterialTheme.typography.labelSmall, color = Ps2.Warn)
+            } else if (progress == null && !hasGames) {
+                summary?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Ps2.Dim) }
             }
         }
     }

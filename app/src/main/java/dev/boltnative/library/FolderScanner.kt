@@ -99,6 +99,8 @@ class FolderScanner(private val context: Context) {
         var n = 0
         for (f in found) {
             val game = f.game ?: continue
+            // Only games Bolt can port today: a port still in development is not offered.
+            if (game.tier == dev.boltnative.catalog.Tier.SOON) continue
             if (f.alreadyAdded) continue
             if (Bolt.library.get(game.id)?.discPath?.let { File(it).exists() } == true) continue
             val old = Bolt.library.get(game.id)
