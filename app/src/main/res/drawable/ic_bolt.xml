@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bolt mark (hex nut with a lightning cut), monochrome for notifications. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,1.6L21,6.8L21,17.2L12,22.4L3,17.2L3,6.8Z M12,7.2A4.8,4.8 0,1 0,12 16.8A4.8,4.8 0,1 0,12 7.2Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12.6,8.4L10.2,12.3L11.9,12.3L11.1,15.6L13.8,11.4L12.1,11.4Z" />
+</vector>

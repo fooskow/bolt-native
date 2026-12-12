@@ -1,0 +1,134 @@
+name: Bolt Native APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: "Motori da compilare (spazio-separati, vuoto = tutti)"
+        required: false
+        default: ""
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Every run on main is a release the in-app updater can compare: versionCode = run number.
+  BOLT_VERSION_CODE: ${{ github.run_number }}
+  BOLT_VERSION_NAME: 0.1.${{ github.run_number }}
+  BOLT_UPDATE_REPO: ${{ github.repository }}
+
+jobs:
+  tests:
+    name: Test (host)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disc reader + telemetry (C/C++)
+        run: tests/host/run.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - name: NDK (AGP configures CMake even for unit tests)
+        run: sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35"
+      - name: Pinned sources (OpenRAC actions.json; OpenGOAL proves Bolt's hooks still apply)
+        run: python3 scripts/fetch_engines.py SDL libadrenotools libchdr openrac opengoal
+      - name: Kotlin unit tests (catalog, engines, OpenRAC actions, drivers, thermal policy, telemetry ABI, updates)
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+  apk:
+    name: APK (arm64)
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.BOLT_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - name: NDK and CMake
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Host tools for the engines
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build clang zip
+          rustup target add aarch64-linux-android
+          corepack enable
+      - name: Cache engine builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            external
+            build/android
+          key: engines-${{ hashFiles('engines/engines.lock.json', 'engines/**/*.sh', 'engines/**/*.cmake', 'engines/**/*.py') }}
+      - name: Fetch pinned sources
+        run: python3 scripts/fetch_engines.py
+      - name: Build engines
+        run: scripts/build_engines.sh ${{ github.event.inputs.engines }}
+      - name: Signing key
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.BOLT_KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > bolt-release.jks
+          cat > keystore.properties <<EOF
+          storeFile=bolt-release.jks
+          storePassword=${{ secrets.BOLT_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.BOLT_KEY_ALIAS }}
+          keyPassword=${{ secrets.BOLT_KEY_PASSWORD }}
+          EOF
+      - name: Build APK
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" "dist/bolt-native-$BOLT_VERSION_NAME.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bolt-native-apk
+          path: |
+            dist/*.apk
+            engines-out/assets/engines/manifest.json
+            build/logs/*.log
+          if-no-files-found: error
+
+  release:
+    name: Release (aggiornamento in-app)
+    needs: apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.BOLT_KEYSTORE_B64 != '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Releases need the stable signing key
+        if: env.HAS_SIGNING_KEY != 'true'
+        run: echo "::warning::Nessuna chiave di firma nei secrets: niente release (un APK firmato con chiavi diverse non si installa sopra quello precedente)."
+      - uses: actions/checkout@v4
+        if: env.HAS_SIGNING_KEY == 'true'
+        with: { fetch-depth: 200 }
+      - uses: actions/download-artifact@v4
+        if: env.HAS_SIGNING_KEY == 'true'
+        with: { name: bolt-native-apk, path: artifact }
+      - name: Publish release with update.json and changelog
+        if: env.HAS_SIGNING_KEY == 'true'
+        run: |
+          git fetch --tags --quiet || true
+          apk="$(find artifact -name 'bolt-native-*.apk' | head -1)"
+          name="$(basename "$apk")"
+          sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          printf '{"format":1,"versionCode":%s,"versionName":"%s","apk":"%s","sha256":"%s","minSdk":28}\n' \
+            "$BOLT_VERSION_CODE" "$BOLT_VERSION_NAME" "$name" "$sha" > update.json
+          prev="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          python3 scripts/release_notes.py "$BOLT_VERSION_NAME" "$prev" > notes.md
+          gh release create "v$BOLT_VERSION_NAME" "$apk" update.json \
+            --title "Bolt Native $BOLT_VERSION_NAME" --notes-file notes.md --target "$GITHUB_SHA" --latest

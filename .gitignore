@@ -1,0 +1,21 @@
+# Build outputs
+/build/
+/app/build/
+/app/.cxx/
+/engines-out/
+/external/
+.gradle/
+local.properties
+# Signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+# Disc images and game data never belong in the repo
+*.iso
+*.chd
+*.cso
+*.bin
+*.cue
+.idea/
+*.iml
+.DS_Store

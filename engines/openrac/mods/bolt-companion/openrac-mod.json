@@ -1,0 +1,14 @@
+{
+  "format": 2,
+  "id": "bolt-companion",
+  "name": "Bolt companion",
+  "version": "1.0.0",
+  "author": "Bolt Native",
+  "description": "Shows bolts, gold bolts and the current planet on the AYN Thor's second screen when the game runs inside Bolt Native. Changes nothing in the game; idle outside Bolt.",
+  "license": "MIT",
+  "homepage": "https://github.com/fooskow/bolt-native",
+  "api": "1.9",
+  "games": { "rac1": ["pal", "ntsc", "pal1", "jp"], "rac2": ["ntsc", "pal", "ntsc2"], "rac3": ["ntsc", "pal"] },
+  "hooks": ["rac1.gold_bolt.count_collected"],
+  "settings": []
+}

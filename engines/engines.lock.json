@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "_comment": "Every third-party checkout Bolt builds from, pinned to an exact commit or tag so a build is reproducible. scripts/fetch_engines.py clones them into external/<name>. Bump a pin deliberately, run the host tests and the device checklist (docs/MOTORI.md), then commit.",
+  "sources": {
+    "SDL": {
+      "repo": "https://github.com/libsdl-org/SDL",
+      "ref": "release-3.4.18",
+      "why": "One shared libSDL3.so and its Java glue for every engine in the :game process. 3.4.18: OpenGOAL needs SDL 3.4 (it vendors 3.4.x), and SDL3 keeps binary compatibility across minor versions, so OpenRAC's game libraries built against 3.2 run on it; the reverse would not hold. Its Java glue builds with compileSdk 35 (checked)."
+    },
+    "libadrenotools": {
+      "repo": "https://github.com/bylaws/libadrenotools",
+      "ref": "8fae8ce254dfc1344527e05301e43f37dea2df80",
+      "submodules": true,
+      "why": "Custom Adreno Vulkan drivers (Turnip) without root."
+    },
+    "libchdr": {
+      "repo": "https://github.com/rtissera/libchdr",
+      "ref": "72db197125ab29f1ef3bec4066884ec0e10851c8",
+      "submodules": true,
+      "why": "Reading .chd disc images natively."
+    },
+    "opengoal": {
+      "repo": "https://github.com/open-goal/jak-project",
+      "ref": "54b848a2eb1165c4553c818c5204e4c97fb05d5c",
+      "patch": [
+        "python3 engines/opengoal/apply_bolt_hooks.py external/opengoal"
+      ],
+      "why": "Jak and Daxter trilogy (decompilation). Mainline has the ARM64 code generator; Bolt adds its hooks and two ARM64 emitter correctness fixes from the Switch port."
+    },
+    "ottsel": {
+      "repo": "https://github.com/chrissotraidis/ottsel",
+      "ref": "c04d8429b34bbb0d348617a78027a2c8c50b4fbb",
+      "why": "Reference for OpenGOAL's renderer on OpenGL ES (patches/ottsel-jak-project.patch against OpenGOAL 641fb572). engines/opengoal/build_android.sh ports its GLES renderer changes; see docs/MOTORI.md."
+    },
+    "jak-project-switch": {
+      "repo": "https://github.com/fildicio/jak-project-switch",
+      "ref": "b83a969162b3cec3a0cb55916d0d543cad4c0334",
+      "why": "OpenGOAL on Switch (AArch64): source of measured handheld optimisations (BCn textures, area prefetch, GOAL per-frame log spam fix) to port for Jak II and Jak 3."
+    },
+    "openrac": {
+      "repo": "https://github.com/OpenRAC/OpenRAC",
+      "ref": "26ceb00b5c720f6fdbb8696c097b102a0a4822cb",
+      "init": [
+        "python3 tools/sources.py init"
+      ],
+      "why": "Ratchet & Clank games (decompilations) with an official Android build; Bolt packages its game libraries and setup bundle and reads its launcher/actions.json."
+    },
+    "rac1-native": {
+      "repo": "https://github.com/RAC-Native/rac1-native-game",
+      "ref": "cb99b23315164e5ef969994a0c5d9d057161a4fd",
+      "optional": true,
+      "why": "Alternative Ratchet & Clank port with an Android branch (port/android) in progress; tracked as a second option."
+    },
+    "twinpocket": {
+      "repo": "https://github.com/GU12LHERME/TwinPocket",
+      "ref": "8d56ba65d345a9355b374d4e2d7dfaa89bafff9b",
+      "why": "Crash Twinsanity, native Android ARM64 (decompilation + NativeEE)."
+    },
+    "safehouse": {
+      "repo": null,
+      "ref": null,
+      "why": "Sly Cooper 1 and 2 (SafeHouse). Repository URL to pin: the project publishes builds and its source on GitHub (FridiNaTor1). Until pinned, the safehouse engine is skipped by CI."
+    }
+  }
+}

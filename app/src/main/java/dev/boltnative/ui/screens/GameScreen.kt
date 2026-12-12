@@ -1,0 +1,281 @@
+package dev.boltnative.ui.screens
+
+import android.content.ActivityNotFoundException
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.boltnative.Bolt
+import dev.boltnative.build.SetupWorker
+import dev.boltnative.catalog.Game
+import dev.boltnative.drivers.DriverManager
+import dev.boltnative.game.LaunchPlanner
+import dev.boltnative.library.DiscImporter
+import dev.boltnative.library.InstallState
+import dev.boltnative.ui.ps2.GlassPanel
+import dev.boltnative.ui.ps2.Ps2Button
+import dev.boltnative.ui.ps2.SaveCube
+import dev.boltnative.ui.ps2.TierBadge
+import dev.boltnative.ui.ps2.stateLabel
+import dev.boltnative.ui.rememberLibraryVersion
+import dev.boltnative.ui.theme.Ps2
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun GameScreen(gameId: String, onBack: () -> Unit) {
+    val game = Bolt.catalog.game(gameId) ?: return
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val version = rememberLibraryVersion()
+    val inst = remember(version) { Bolt.library.get(gameId) }
+    val engine = Bolt.engines[game.engine]
+    val accent = Color(Bolt.catalog.series.firstOrNull { it.id == game.series }?.accent ?: 0xFF7FD3FFL)
+
+    var importProgress by remember { mutableStateOf<Float?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var unknown by remember { mutableStateOf<DiscImporter.Result.Unknown?>(null) }
+    var showLog by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            importProgress = 0f
+            val result = withContext(Dispatchers.IO) {
+                DiscImporter(ctx, Bolt.library, Bolt.catalog).import(uri) { done, total ->
+                    if (total > 0) importProgress = done.toFloat() / total
+                    true
+                }
+            }
+            importProgress = null
+            when (result) {
+                is DiscImporter.Result.Matched -> {
+                    DiscImporter(ctx, Bolt.library, Bolt.catalog).register(result.game, result.version, result.identity, result.disc)
+                    message = if (result.game.id == gameId) "Disco riconosciuto: ${result.identity.serial}"
+                    else "Questo è ${result.game.title} (${result.identity.serial}): l'ho aggiunto lì."
+                }
+                is DiscImporter.Result.Unknown -> unknown = result
+                is DiscImporter.Result.Failed -> message = result.reason
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Indietro", tint = Ps2.Crystal) }
+            Text(game.title, style = MaterialTheme.typography.titleLarge, color = Ps2.Ice, modifier = Modifier.weight(1f))
+            TierBadge(game)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+                SaveCube(accent, Modifier.size(140.dp), spinning = inst?.state == InstallState.READY)
+            }
+            Column(Modifier.weight(1f)) {
+                val (label, color) = stateLabel(inst)
+                Text(label.uppercase(), style = MaterialTheme.typography.labelLarge, color = color)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "${engine?.name ?: game.engine} · ${game.tier.description} · ${game.year}",
+                    style = MaterialTheme.typography.labelSmall, color = Ps2.Dim,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(game.status, style = MaterialTheme.typography.bodyMedium, color = Ps2.Ice)
+                game.why?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Perché te lo consiglio: $it", style = MaterialTheme.typography.bodyMedium, color = Ps2.Crystal)
+                }
+                inst?.failure?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Ps2.Bad)
+                }
+            }
+        }
+        importProgress?.let {
+            Spacer(Modifier.height(12.dp))
+            Text("Copia del disco…", style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
+            LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth(), color = accent)
+        }
+        Spacer(Modifier.height(16.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Ps2Button(if (inst == null) "Importa disco" else "Cambia disco", { picker.launch(arrayOf("*/*")) })
+            if (inst != null && engine != null) {
+                when {
+                    engine.external -> Ps2Button("Gioca (ARMSX2)", {
+                        when (val p = LaunchPlanner(ctx).plan(game, inst)) {
+                            is LaunchPlanner.Plan.External -> try {
+                                ctx.startActivity(p.intent)
+                                message = p.profileHint
+                            } catch (_: ActivityNotFoundException) {
+                                message = "Nessuna app di emulazione PS2 installata: installa ARMSX2"
+                            }
+                            is LaunchPlanner.Plan.NotReady -> message = p.reason
+                            else -> {}
+                        }
+                    }, accent = accent)
+                    inst.state == InstallState.READY -> Ps2Button("Gioca", {
+                        when (val p = LaunchPlanner(ctx).plan(game, inst)) {
+                            is LaunchPlanner.Plan.Native -> {
+                                p.notice?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+                                ctx.startActivity(p.intent)
+                            }
+                            is LaunchPlanner.Plan.NotReady -> message = p.reason
+                            else -> {}
+                        }
+                    }, accent = accent)
+                    inst.state == InstallState.QUEUED || inst.state == InstallState.SETTING_UP ->
+                        Ps2Button("Annulla installazione", { SetupWorker.cancel(ctx, gameId) }, accent = Ps2.Warn)
+                    else -> Ps2Button("Installa", { SetupWorker.enqueue(ctx, gameId) }, accent = accent)
+                }
+                if (inst.state == InstallState.READY && !engine.external) {
+                    Ps2Button("Reinstalla", { SetupWorker.enqueue(ctx, gameId) }, accent = Ps2.Dim)
+                }
+                Ps2Button("Log", { showLog = !showLog }, accent = Ps2.Dim)
+            }
+        }
+        if (inst?.state == InstallState.QUEUED && Bolt.settings.buildOnlyWhileCharging) {
+            Spacer(Modifier.height(8.dp))
+            Text("In coda: partirà quando il Thor è in carica (Impostazioni → solo in carica).",
+                style = MaterialTheme.typography.bodyMedium, color = Ps2.Warn)
+        }
+        message?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = Ps2.Crystal)
+        }
+        if (inst != null) {
+            Spacer(Modifier.height(18.dp))
+            GameOptions(game, inst.profile, inst.targetFps, inst.driverOverride, engine?.customDriver == true)
+        }
+        if (game.boost.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            GlassPanel(Modifier.fillMaxWidth()) {
+                Column {
+                    Text("POTENZIAMENTI BOLT  ·  ✓ fatto  → in lavorazione", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+                    Spacer(Modifier.height(8.dp))
+                    game.boost.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = Ps2.Ice) }
+                }
+            }
+        }
+        if (showLog) {
+            Spacer(Modifier.height(18.dp))
+            val log = remember(version) { Bolt.library.logFile(gameId).takeIf { it.exists() }?.readText()?.takeLast(6000) ?: "Nessun log." }
+            GlassPanel(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                Text(log, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Ps2.Dim,
+                    modifier = Modifier.verticalScroll(rememberScrollState()))
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+    }
+
+    unknown?.let { u ->
+        ManualAssociateDialog(u, onPick = { picked ->
+            Bolt.library.rememberManualSerial(dev.boltnative.catalog.Catalog.normalizeSerial(u.identity.serial), picked.id)
+            DiscImporter(ctx, Bolt.library, Bolt.catalog).register(picked, null, u.identity, u.disc)
+            message = "Associato a ${picked.title}"
+            unknown = null
+        }, onDismiss = { unknown = null })
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: String?, customDriver: Boolean) {
+    GlassPanel(Modifier.fillMaxWidth()) {
+        Column {
+            Text("PROFILO", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("eco" to "Eco (fresco)", "balanced" to "Bilanciato", "performance" to "Prestazioni").forEach { (id, label) ->
+                    FilterChip(selected = profile == id, onClick = { Bolt.library.update(game.id) { it.copy(profile = id) } }, label = { Text(label) })
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("FRAME RATE", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(30, 60).forEach { f ->
+                    FilterChip(selected = fps == f, onClick = { Bolt.library.update(game.id) { it.copy(targetFps = f) } }, label = { Text("$f fps") })
+                }
+            }
+            if (customDriver) {
+                Spacer(Modifier.height(12.dp))
+                Text("DRIVER GPU", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+                Spacer(Modifier.height(6.dp))
+                val drivers = Bolt.drivers.list()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = driverOverride == null, onClick = { Bolt.library.update(game.id) { it.copy(driverOverride = null) } }, label = { Text("Predefinito") })
+                    FilterChip(selected = driverOverride == DriverManager.SYSTEM, onClick = { Bolt.library.update(game.id) { it.copy(driverOverride = DriverManager.SYSTEM) } }, label = { Text("Sistema") })
+                    drivers.forEach { d ->
+                        FilterChip(selected = driverOverride == d.meta.id, onClick = { Bolt.library.update(game.id) { it.copy(driverOverride = d.meta.id) } }, label = { Text(d.meta.name) })
+                    }
+                }
+            } else {
+                Spacer(Modifier.height(10.dp))
+                Text("Questo motore disegna in OpenGL ES: usa il driver di sistema (i Turnip esterni agiscono sul Vulkan).",
+                    style = MaterialTheme.typography.bodyMedium, color = Ps2.Dim)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManualAssociateDialog(u: DiscImporter.Result.Unknown, onPick: (Game) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Quale gioco è?") },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text("Seriale ${u.identity.serial} (${u.identity.volume}) non è nel catalogo. Scegli il gioco: me lo ricordo per la prossima volta.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                Bolt.catalog.games.forEach { g ->
+                    TextButton(onClick = { onPick(g) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(g.title, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+    )
+}

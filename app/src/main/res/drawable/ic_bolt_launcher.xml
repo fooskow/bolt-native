@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon: the Bolt mark in crystal blue on the PS2-style void. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF02041A" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillType="evenOdd"
+        android:pathData="M54,22L81.7,38L81.7,70L54,86L26.3,70L26.3,38Z M54,40.5A13.5,13.5 0,1 0,54 67.5A13.5,13.5 0,1 0,54 40.5Z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient android:type="linear" android:startX="26" android:startY="22" android:endX="82" android:endY="86">
+                <item android:offset="0" android:color="#FF7FD3FF" />
+                <item android:offset="1" android:color="#FF2E5BFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFE8ECFF" android:pathData="M55.6,44L49,55L53.6,55L51.4,64.4L59,52.6L54.4,52.6Z" />
+</vector>

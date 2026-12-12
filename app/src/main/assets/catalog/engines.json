@@ -1,0 +1,184 @@
+{
+  "format": 1,
+  "_comment": "How Bolt sets up and launches each engine. Placeholders: ${DISC} the imported disc image, ${ENGINE_DIR} the engine's install folder for that game (files/engines/<engine>/<game>), ${DATA} saves and settings (files/data/<game>), ${CONFIG} engine config folder, ${NATIVE_LIB_DIR} ApplicationInfo.nativeLibraryDir, ${DRIVER_DIR}/${DRIVER_LIB} the chosen GPU driver package, ${TELEMETRY} the companion telemetry file, ${GAME} engineGame, ${FPS} the target frame rate from the game's profile, ${VERSION} the disc version key (ntsc/pal/...). A program 'lib:<name>' is the APK's lib<name>.so run as an executable (Android only runs programs from the native library folder). needsIso: the engine's extractor reads only plain ISO files, so Bolt converts CSO/CHD/BIN to ISO first (native, byte-exact). projectBundle: an APK asset zip unpacked into ${ENGINE_DIR} (once per APK version) before setup, for engines that read their own source tree at run time (OpenGOAL: GOAL source, decompiler configs, shaders).",
+  "engines": {
+    "opengoal": {
+      "name": "OpenGOAL",
+      "kind": "decompilation",
+      "license": "ISC",
+      "upstream": "https://github.com/open-goal/jak-project",
+      "renderer": "gles",
+      "customDriver": false,
+      "adpf": "bolt",
+      "setup": [
+        {
+          "id": "extract",
+          "label": "Estrazione disco, decompilazione e compilazione GOAL per ARM64",
+          "program": "lib:bolt-og-extractor",
+          "args": [
+            "${DISC}",
+            "--game",
+            "${GAME}",
+            "--proj-path",
+            "${ENGINE_DIR}",
+            "--extract",
+            "--decompile",
+            "--compile",
+            "--instruction-set",
+            "arm64"
+          ],
+          "heavy": true,
+          "estimateMinutes": 25
+        }
+      ],
+      "launch": {
+        "library": "bolt-og-gk",
+        "args": [
+          "-g",
+          "${GAME}",
+          "--proj-path",
+          "${ENGINE_DIR}",
+          "--config-path",
+          "${CONFIG}",
+          "--no-avx2"
+        ],
+        "env": {
+          "BOLT_TELEMETRY_FILE": "${TELEMETRY}",
+          "BOLT_TARGET_FPS": "${FPS}"
+        }
+      },
+      "needsIso": true,
+      "projectBundle": "engines/opengoal-project.zip"
+    },
+    "openrac": {
+      "name": "OpenRAC",
+      "kind": "decompilation",
+      "license": "GPL-3.0-or-later (port), MIT (SDK)",
+      "upstream": "https://github.com/OpenRAC/OpenRAC",
+      "renderer": "vulkan+gles",
+      "customDriver": true,
+      "adpf": "engine",
+      "actionsFile": "openrac/launcher/actions.json",
+      "_actions": "Setup and play steps are read from OpenRAC's own launcher/actions.json (versions.<game>/<version>, steps whose platforms include android), so Bolt follows upstream without copying it. {python} is OpenRAC's bundled CPython, {artifact} the game library, {disc} ${DISC}, {data} ${DATA}, {root} the unpacked OpenRAC bundle.",
+      "setupActions": [
+        "disc-files",
+        "port-levels",
+        "port-levels-check"
+      ],
+      "optionalActions": [
+        {
+          "id": "probe-bake",
+          "label": "Probe di luce per la grafica Enhanced",
+          "onlyWhileCharging": true
+        }
+      ],
+      "launch": {
+        "action": "play",
+        "library": "openrac-${GAME}-${VERSION}",
+        "env": {
+          "OPENRAC_GPU_DRIVER_DIR": "${DRIVER_DIR}",
+          "OPENRAC_GPU_DRIVER_LIBRARY": "${DRIVER_LIB}",
+          "OPENRAC_NATIVE_LIBRARY_DIR": "${NATIVE_LIB_DIR}",
+          "BOLT_TELEMETRY_FILE": "${TELEMETRY}",
+          "HOME": "${DATA}"
+        },
+        "mods": [
+          "bolt-companion"
+        ]
+      },
+      "needsIso": true
+    },
+    "safehouse": {
+      "name": "SafeHouse",
+      "kind": "decompilation",
+      "license": "mixed (see upstream)",
+      "upstream": null,
+      "_upstream": "SafeHouse (FridiNaTor1, naga) publishes Windows/Linux/macOS/Switch builds. Its repository URL must be pinned in engines/engines.lock.json before CI can build the Android library; the Switch build proves the code runs on AArch64.",
+      "renderer": "gles",
+      "customDriver": false,
+      "adpf": "bolt",
+      "setup": [
+        {
+          "id": "install",
+          "label": "Installazione dal disco",
+          "program": "lib:bolt-safehouse-cli",
+          "args": [
+            "install",
+            "--game",
+            "${GAME}",
+            "--disc",
+            "${DISC}",
+            "--out",
+            "${ENGINE_DIR}"
+          ],
+          "heavy": false
+        }
+      ],
+      "launch": {
+        "library": "bolt-safehouse",
+        "args": [
+          "--game",
+          "${GAME}",
+          "--data",
+          "${ENGINE_DIR}"
+        ],
+        "env": {
+          "BOLT_TELEMETRY_FILE": "${TELEMETRY}"
+        }
+      },
+      "status": "pending-upstream-pin",
+      "needsIso": true
+    },
+    "twinpocket": {
+      "name": "TwinPocket (Crash Twinsanity)",
+      "kind": "decompilation",
+      "license": "see upstream LICENSE",
+      "upstream": "https://github.com/GU12LHERME/TwinPocket",
+      "renderer": "gles",
+      "customDriver": false,
+      "adpf": "bolt",
+      "_integration": "TwinPocket's runner is an SDL2 app (libmain.so). Bolt links it against sdl2-compat over the same SDL3 the other engines use, so one SDLActivity serves every engine.",
+      "setup": [],
+      "launch": {
+        "library": "bolt-twinsanity",
+        "args": [
+          "--disc",
+          "${DISC}",
+          "--data",
+          "${DATA}"
+        ],
+        "env": {}
+      },
+      "status": "adapter-draft"
+    },
+    "icopc": {
+      "name": "ico-pc",
+      "kind": "decompilation",
+      "license": "see upstream LICENSE",
+      "upstream": "https://github.com/nathanialf/ico-pc",
+      "renderer": "gles",
+      "customDriver": false,
+      "adpf": "bolt",
+      "setup": [],
+      "launch": {
+        "library": "bolt-ico",
+        "args": [
+          "--disc",
+          "${DISC}",
+          "--data",
+          "${DATA}"
+        ],
+        "env": {}
+      },
+      "status": "adapter-draft"
+    },
+    "armsx2": {
+      "name": "ARMSX2 (emulazione)",
+      "kind": "emulator",
+      "license": "GPL-3.0 (PCSX2 derivative)",
+      "upstream": "https://github.com/ARMSX2",
+      "external": true,
+      "_external": "Tier C games open in the ARMSX2 app installed on the device, with the disc handed over through Bolt's FileProvider. Bolt shows the per-game profile (renderer, upscale, fps) to apply there. When a native engine for the game ships, the catalog's nativeWatch moves the game over. Bolt does not guess the emulator's package name: the first time it asks Android for an app that opens the disc (chooser) and remembers the answer."
+    }
+  }
+}

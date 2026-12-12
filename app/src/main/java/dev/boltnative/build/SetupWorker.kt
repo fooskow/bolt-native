@@ -1,0 +1,125 @@
+package dev.boltnative.build
+
+import android.app.Notification
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import dev.boltnative.Bolt
+import dev.boltnative.R
+import dev.boltnative.engine.EngineInstaller
+import dev.boltnative.engine.ProcessRunner
+import dev.boltnative.library.InstallState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * Sets a game up in the background (WorkManager), as a foreground service so Android keeps it
+ * alive and the user sees progress in a notification, like Peanuts' build queue.
+ *
+ * Heat and battery: a plan with heavy steps (GOAL compilation, light probes) is queued with
+ * "requires charging" when the user wants that (default on), so the Thor never compiles on
+ * battery. One setup runs at a time (unique work chain "bolt-setup").
+ */
+class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        Bolt.init(applicationContext)
+        val gameId = inputData.getString(KEY_GAME) ?: return@withContext Result.failure()
+        val game = Bolt.catalog.game(gameId) ?: return@withContext Result.failure()
+        val inst = Bolt.library.get(gameId) ?: return@withContext Result.failure()
+        val engine = Bolt.engines[game.engine] ?: return@withContext Result.failure()
+        val log = Bolt.library.logFile(gameId).apply { writeText("Bolt Native — setup di ${game.title}\n") }
+        Bolt.library.update(gameId) { it.copy(state = InstallState.SETTING_UP, failure = null) }
+
+        val installer = EngineInstaller(applicationContext)
+        val runner = ProcessRunner(applicationContext)
+        try {
+            setForeground(foreground(game.title, "Preparazione…", 0))
+            installer.ensureProjectBundle(game, engine)
+            installer.ensureIso(inst, engine) { done, total ->
+                if (total > 0) setForegroundAsync(foreground(game.title, "Conversione in ISO", (done * 100 / total).toInt()))
+                !isStopped
+            }
+            val plan = installer.plan(game, inst)
+            plan.steps.forEachIndexed { i, step ->
+                if (isStopped) throw InterruptedException("annullato")
+                val label = "${i + 1}/${plan.steps.size} · ${step.label}"
+                setForeground(foreground(game.title, label, -1))
+                runner.run(
+                    step = step,
+                    args = plan.placeholders.expandAll(step.args),
+                    env = plan.placeholders.expandEnv(step.env),
+                    cwd = step.cwd?.let { File(plan.placeholders.expand(it)) },
+                    log = log,
+                    onLine = { },
+                    isCancelled = { isStopped },
+                )
+            }
+            Bolt.library.update(gameId) { it.copy(state = InstallState.READY) }
+            Result.success()
+        } catch (e: InterruptedException) {
+            Bolt.library.update(gameId) { it.copy(state = InstallState.NOT_SET_UP) }
+            Result.failure()
+        } catch (e: Exception) {
+            val tail = (e as? ProcessRunner.StepFailed)?.tail?.let { "\n$it" } ?: ""
+            log.appendText("\nERRORE: ${e.message}$tail\n")
+            Bolt.library.update(gameId) { it.copy(state = InstallState.FAILED, failure = e.message) }
+            Result.failure(workDataOf("error" to (e.message ?: "errore")))
+        }
+    }
+
+    private fun foreground(title: String, text: String, percent: Int): ForegroundInfo {
+        val n: Notification = NotificationCompat.Builder(applicationContext, Bolt.CHANNEL_SETUP)
+            .setSmallIcon(R.drawable.ic_bolt)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(100, percent.coerceAtLeast(0), percent < 0)
+            .build()
+        val id = 4000 + (inputData.getString(KEY_GAME)?.hashCode()?.and(0xFFF) ?: 0)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(id, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            ForegroundInfo(id, n)
+        }
+    }
+
+    companion object {
+        const val KEY_GAME = "game"
+        private const val CHAIN = "bolt-setup"
+
+        fun enqueue(context: Context, gameId: String) {
+            val game = Bolt.catalog.game(gameId) ?: return
+            val inst = Bolt.library.get(gameId) ?: return
+            val heavy = runCatching { EngineInstaller(context).plan(game, inst).heavy }.getOrDefault(true)
+            val constraints = Constraints.Builder()
+                .setRequiresBatteryNotLow(true)
+                .setRequiresStorageNotLow(true)
+                .setRequiresCharging(heavy && Bolt.settings.buildOnlyWhileCharging)
+                .build()
+            val req = OneTimeWorkRequestBuilder<SetupWorker>()
+                .setConstraints(constraints)
+                .setInputData(workDataOf(KEY_GAME to gameId))
+                .addTag("setup-$gameId")
+                .build()
+            Bolt.library.update(gameId) { it.copy(state = InstallState.QUEUED, failure = null) }
+            WorkManager.getInstance(context).enqueueUniqueWork(CHAIN, ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+        }
+
+        fun cancel(context: Context, gameId: String) {
+            WorkManager.getInstance(context).cancelAllWorkByTag("setup-$gameId")
+            Bolt.library.update(gameId) { it.copy(state = InstallState.NOT_SET_UP) }
+        }
+    }
+}

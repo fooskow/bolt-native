@@ -1,0 +1,149 @@
+package dev.boltnative.game
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
+import dev.boltnative.Bolt
+import dev.boltnative.catalog.Game
+import dev.boltnative.drivers.DriverManager
+import dev.boltnative.engine.EngineInstaller
+import dev.boltnative.engine.OpenRacActions
+import dev.boltnative.library.InstalledGame
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.zip.ZipInputStream
+
+/**
+ * Builds the Intent that starts a game: EngineActivity in the ":game" process with the engine
+ * library, its command line and its environment, the same contract OpenRAC's own GameActivity
+ * uses (library + arguments + NAME=VALUE environment).
+ */
+class LaunchPlanner(private val context: Context) {
+
+    sealed interface Plan {
+        data class Native(val intent: Intent, val notice: String?) : Plan
+        data class External(val intent: Intent, val profileHint: String) : Plan
+        data class NotReady(val reason: String) : Plan
+    }
+
+    fun plan(game: Game, inst: InstalledGame): Plan {
+        val engine = Bolt.engines[game.engine] ?: return Plan.NotReady("Motore ${game.engine} sconosciuto")
+        if (engine.external) return externalPlan(game, inst)
+        val launch = engine.launch ?: return Plan.NotReady("${engine.name} non ha un comando di avvio")
+
+        // Driver choice, with crash fallback.
+        val guard = CrashGuard(context)
+        var override = inst.driverOverride
+        var notice: String? = null
+        if (engine.customDriver) {
+            val chosen = Bolt.drivers.resolveFor(override)?.meta?.id ?: DriverManager.SYSTEM
+            val verdict = guard.beforeLaunch(game.id, chosen)
+            if (verdict.crashed && verdict.fallbackDriver != null) {
+                override = verdict.fallbackDriver
+                guard.beforeLaunch(game.id, override) // re-stamp the marker with the driver used now
+                notice = "L'ultimo avvio con «${verdict.crashedDriver}» si è chiuso: uso «$override», che funzionava."
+            }
+        } else {
+            guard.beforeLaunch(game.id, DriverManager.SYSTEM)
+        }
+        val effective = inst.copy(driverOverride = override)
+
+        val installer = EngineInstaller(context)
+        val ph = installer.placeholders(game, effective, installer.isoPathFor(effective, engine) ?: effective.discPath)
+
+        var engineEnv = emptyMap<String, String>()
+        val args: List<String> = if (engine.actionsFile != null) {
+            val bundle = installer.ensureOpenRacBundle()
+            val root = installer.ensureOpenRacRoot(game.id, bundle)
+            engineEnv = installer.openRacEnv(bundle, root)
+            val actions = OpenRacActions(File(bundle, "launcher/actions.json").readText())
+            val upstream = actions.playArgs(game.engineGame!!, inst.version ?: "", root.path, launch.action ?: "play")
+                ?: return Plan.NotReady("OpenRAC non sa avviare ${game.engineGame}/${inst.version}")
+            installMods(launch.mods, Bolt.library.dataDir(game.id))
+            ph.expandAll(upstream)
+        } else {
+            ph.expandAll(launch.args)
+        }
+        val env = engineEnv + ph.expandEnv(launch.env) + mapOf(
+            "BOLT_GAME" to game.id,
+            "BOLT_TARGET_FPS" to inst.targetFps.toString(),
+        )
+        val libName = ph.expand(launch.library)
+        if (!File(context.applicationInfo.nativeLibraryDir, "lib$libName.so").exists()) {
+            return Plan.NotReady("Il motore ${engine.name} non è incluso in questa build dell'APK (lib$libName.so)")
+        }
+        val intent = Intent(context, EngineActivity::class.java)
+            .putExtra(EngineActivity.EXTRA_GAME, game.id)
+            .putExtra(EngineActivity.EXTRA_LIBRARY, libName)
+            .putExtra(EngineActivity.EXTRA_ARGUMENTS, args.toTypedArray())
+            .putExtra(EngineActivity.EXTRA_ENVIRONMENT, env.map { "${it.key}=${it.value}" }.toTypedArray())
+            .putExtra(EngineActivity.EXTRA_DRIVER, override ?: Bolt.settings.defaultDriver ?: DriverManager.SYSTEM)
+            .putExtra(EngineActivity.EXTRA_PROFILE, inst.profile)
+            .putExtra(EngineActivity.EXTRA_COMPANION, if (Bolt.settings.showCompanion) game.companion else null)
+            .putExtra(EngineActivity.EXTRA_TELEMETRY, Bolt.library.telemetryFile(game.id).path)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return Plan.Native(intent, notice)
+    }
+
+    /**
+     * Tier C games open in the emulator app the user picked (ARMSX2). Bolt never guesses its
+     * package: the first time it asks Android for a chooser and remembers the answer.
+     */
+    private fun externalPlan(game: Game, inst: InstalledGame): Plan {
+        val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.discs", File(inst.discPath))
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/octet-stream")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pkg = Bolt.settings.emulatorPackage
+        val intent = if (pkg != null) view.setPackage(pkg) else Intent.createChooser(view, "Apri ${game.title} con…")
+        val hint = when (inst.profile) {
+            "eco" -> "Profilo consigliato: Vulkan, risoluzione 2x, limite 30 fps, mipmap base"
+            "performance" -> "Profilo consigliato: Vulkan, risoluzione 3x, 60 fps"
+            else -> "Profilo consigliato: Vulkan, risoluzione 2x, 60 fps (30 se scalda)"
+        }
+        return Plan.External(intent, hint)
+    }
+
+    /**
+     * Installs Bolt's OpenRAC mods (assets/engines/mods/<id>.zip, packaged by the SDK's
+     * package_mod.py with the android-arm64 build) into <data>/plugins/<id>/ and enables them in
+     * plugins.json, keeping the player's other mods and their order.
+     * Native libraries are made read-only: Android 14 refuses to load writable app code.
+     */
+    private fun installMods(ids: List<String>, data: File) {
+        if (ids.isEmpty()) return
+        val plugins = File(data, "plugins").apply { mkdirs() }
+        for (id in ids) {
+            val asset = "engines/mods/$id.zip"
+            val dest = File(plugins, id)
+            runCatching {
+                context.assets.open(asset).use { input ->
+                    dest.deleteRecursively()
+                    ZipInputStream(input.buffered()).use { zip ->
+                        while (true) {
+                            val e = zip.nextEntry ?: break
+                            // package_mod.py archives are flat (openrac-mod.json, lib/<platform>/...);
+                            // tolerate a leading "<id>/" folder from hand-made zips.
+                            val rel = if (e.name.startsWith("$id/")) e.name.removePrefix("$id/") else e.name
+                            val out = File(dest, rel).canonicalFile
+                            if (!out.path.startsWith(dest.canonicalPath)) continue
+                            if (e.isDirectory) out.mkdirs() else {
+                                out.parentFile?.mkdirs()
+                                out.outputStream().use { zip.copyTo(it) }
+                                if (out.name.endsWith(".so")) out.setReadOnly()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val json = File(plugins, "plugins.json")
+        val root = runCatching { JSONObject(json.readText()) }.getOrElse { JSONObject().put("format", 1).put("mods", JSONArray()) }
+        val mods = root.optJSONArray("mods") ?: JSONArray().also { root.put("mods", it) }
+        val present = (0 until mods.length()).map { mods.getJSONObject(it).optString("id") }.toSet()
+        for (id in ids) if (id !in present) mods.put(JSONObject().put("id", id).put("enabled", true).put("settings", JSONObject()))
+        json.writeText(root.toString(2))
+    }
+}
