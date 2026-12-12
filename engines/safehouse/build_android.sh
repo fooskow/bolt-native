@@ -27,6 +27,8 @@ jobs="$(nproc 2>/dev/null || echo 4)"
 if [ ! -f "$src/Sly1/File Extractor GUI/NativeTools/PalExtractor/PalIsoExtractor.cpp" ]; then
   git -C "$src" submodule update --init --recursive --depth 1
 fi
+# Bolt's adaptations (install progress for the game page).
+python3 "$root/engines/safehouse/patch_android.py" "$src"
 
 # 1. SafeHouse's pinned dependencies (FFmpeg, SDL2 2.30.11 for its headers and CMake package, FAudio),
 #    checked by sha256, built by its own script for this NDK.

@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import dev.boltnative.catalog.Tier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -104,13 +106,31 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
         }
     }
 
-    // Back from SafeHouse's installer or game: re-read whether the installation is there.
+
     var resumes by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose { }
     }
 
+    // A hosted install (SafeHouse) runs in its own process behind Bolt: follow its progress events.
+    val installing = HostedInstalls.running.containsKey(gameId)
+    var hostedProgress by remember { mutableStateOf<dev.boltnative.engine.HostedProgress?>(null) }
+    LaunchedEffect(installing) {
+        if (!installing) return@LaunchedEffect
+        val file = java.io.File(ctx.filesDir, LaunchPlanner.HOSTED_PROGRESS_FILE)
+        while (true) {
+            val p = withContext(Dispatchers.IO) { runCatching { dev.boltnative.engine.HostedProgress.parse(file.readText()) }.getOrNull() }
+            hostedProgress = p
+            if (p?.done == true) {
+                HostedInstalls.running.remove(gameId)
+                p.error?.let { message = "Installazione non riuscita: $it" }
+                resumes++
+                break
+            }
+            delay(500)
+        }
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Indietro", tint = Ps2.Crystal) }
@@ -145,6 +165,22 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                 }
             }
         }
+        // Hosted install progress (SafeHouse's installer events).
+        if (installing) {
+            Spacer(Modifier.height(12.dp))
+            val hp = hostedProgress
+            val pct = ((hp?.fraction ?: 0f).coerceIn(0f, 1f) * 100).toInt()
+            Text(
+                if (hp == null) "Installazione con SafeHouse: avvio…" else "Installazione · ${hp.label}" + (if (hp.fraction >= 0f) "  ·  $pct%" else ""),
+                style = MaterialTheme.typography.labelSmall, color = Ps2.Ice,
+            )
+            Spacer(Modifier.height(4.dp))
+            if (hp == null || hp.fraction < 0f) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().height(6.dp), color = accent)
+            } else {
+                LinearProgressIndicator(progress = { hp.fraction }, modifier = Modifier.fillMaxWidth().height(6.dp), color = accent)
+            }
+        }
         // Porting progress: which step, and how far, as the engine reports it.
         if (inst != null && (inst.state == InstallState.SETTING_UP || inst.state == InstallState.QUEUED)) {
             Spacer(Modifier.height(12.dp))
@@ -176,11 +212,22 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
             }
             if (inst != null && engine != null && game.tier != Tier.SOON) {
                 val planner = remember { LaunchPlanner(ctx) }
-                fun startHosted(p: LaunchPlanner.Plan) {
+                fun startHosted(p: LaunchPlanner.Plan, install: Boolean = false) {
                     when (p) {
                         is LaunchPlanner.Plan.Hosted -> {
                             p.notice?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
                             ctx.startActivity(p.intent)
+                            if (install) {
+                                // The installer keeps running behind Bolt (SafeHouse does not pause its launcher):
+                                // come back to this page and show its progress instead of a dark screen.
+                                HostedInstalls.running[gameId] = System.currentTimeMillis()
+                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                    ctx.startActivity(
+                                        android.content.Intent(ctx, dev.boltnative.ui.MainActivity::class.java)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                                    )
+                                }, 1500)
+                            }
                         }
                         is LaunchPlanner.Plan.NotReady -> message = p.reason
                         else -> {}
@@ -192,9 +239,10 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                     engine.hosted != null && inst.state == InstallState.READY -> key(resumes) {
                         if (planner.hostedInstalled(game, engine)) {
                             Ps2Button("Gioca", { startHosted(planner.hostedPlay(game, inst)) }, accent = accent)
-                            Ps2Button("Reinstalla", { startHosted(planner.hostedInstall(game, inst)) }, accent = Ps2.Dim)
+                            Ps2Button("Reinstalla", { startHosted(planner.hostedInstall(game, inst), install = true) }, accent = Ps2.Dim, enabled = !installing)
                         } else {
-                            Ps2Button("Installa gioco", { startHosted(planner.hostedInstall(game, inst)) }, accent = accent)
+                            Ps2Button(if (installing) "Installazione in corso…" else "Installa gioco",
+                                { startHosted(planner.hostedInstall(game, inst), install = true) }, accent = accent, enabled = !installing)
                         }
                         planner.hostedSettings(engine)?.let { settings ->
                             Ps2Button("Impostazioni SafeHouse", { ctx.startActivity(settings) }, accent = Ps2.Dim)
@@ -338,4 +386,9 @@ private fun ManualAssociateDialog(u: DiscImporter.Result.Unknown, onPick: (Game)
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
     )
+}
+
+/** Hosted installs (SafeHouse) running in their own process, by game id, for this app session. */
+object HostedInstalls {
+    val running = androidx.compose.runtime.mutableStateMapOf<String, Long>()
 }

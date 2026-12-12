@@ -22,6 +22,11 @@ import java.util.zip.ZipInputStream
  */
 class LaunchPlanner(private val context: Context) {
 
+    companion object {
+        /** The hosted launcher's output (SafeHouse), written by engines/safehouse/patch_android.py. */
+        const val HOSTED_PROGRESS_FILE = "bolt-safehouse.log"
+    }
+
     sealed interface Plan {
         data class Native(val intent: Intent, val notice: String?) : Plan
         data class External(val intent: Intent, val profileHint: String) : Plan
@@ -137,9 +142,9 @@ class LaunchPlanner(private val context: Context) {
         val intent = Intent().setClassName(context, h.activity)
             .putExtra("arguments", args.toTypedArray())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (install) File(context.filesDir, HOSTED_PROGRESS_FILE).writeText("")
         val notice = if (install)
-            "Installazione di ${game.title} con SafeHouse: converte i dati del disco (5-15 minuti, 5-8 GB). " +
-                "Lo schermo resta scuro finché non finisce, poi torni qui."
+            "Installazione di ${game.title} avviata: converte i dati del disco (5-15 minuti, 5-8 GB). Segui l'avanzamento qui."
         else null
         return Plan.Hosted(intent, notice)
     }

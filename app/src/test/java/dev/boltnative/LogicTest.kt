@@ -303,4 +303,23 @@ class LogicTest {
         assertNull(p.fraction("reading /data/user/0/files/a/b"))
         assertNull(p.fraction("no numbers here"))
     }
+
+    @Test
+    fun hostedProgressFollowsSafeHouseEvents() {
+        val out = """
+            Disc: Sly 2 (USA) -> /x/installations/sly2
+            {"stage":"validate","completed":1,"total":1,"item":""}
+            {"stage":"levels","completed":20,"total":80,"item":"jb_intro"}
+        """.trimIndent()
+        val p = dev.boltnative.engine.HostedProgress.parse(out)!!
+        assertEquals("Conversione dei livelli", p.label)
+        assertTrue(kotlin.math.abs(p.fraction - 0.25f) < 0.001f)
+        assertFalse(p.done)
+        val done = dev.boltnative.engine.HostedProgress.parse(out + "\n{\"stage\":\"complete\",\"completed\":1,\"total\":1,\"item\":\"\"}")!!
+        assertTrue(done.done)
+        assertNull(done.error)
+        val err = dev.boltnative.engine.HostedProgress.parse("{\"stage\":\"error\",\"completed\":0,\"total\":0,\"item\":\"disco non valido\"}")!!
+        assertEquals("disco non valido", err.error)
+        assertNull(dev.boltnative.engine.HostedProgress.parse("niente"))
+    }
 }
