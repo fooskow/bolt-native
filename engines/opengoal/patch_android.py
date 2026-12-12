@@ -133,6 +133,54 @@ def main():
          '    endif()\n'),
     ])
 
+    # The GOAL <-> C bridges: Ottsel wired its ARM64 assembly into the kernel only for Apple
+    # (`defined __APPLE__ && defined __aarch64__`) and sends every __linux__ build to the x86-64
+    # System V bridges. On Android (Linux, AArch64) use the ARM64 bridges.
+    for rel in ("game/kernel/common/kscheme.cpp", "game/mips2c/mips2c_private.h"):
+        f = root / rel
+        t = f.read_text()
+        if "defined(__linux__) && !defined(__aarch64__)" not in t:
+            assert "#elif defined __APPLE__ && defined __aarch64__" in t, f"{rel}: ARM64 branch not found"
+            t = t.replace("#ifdef __linux__\n", "#if defined(__linux__) && !defined(__aarch64__)\n")
+            t = t.replace("#elif defined __APPLE__ && defined __aarch64__", "#elif defined __aarch64__")
+            f.write_text(t)
+            print(f"patched: {f}")
+
+    # Ottsel's no-emit runtime (OTTSEL_NO_EMIT, set by android.cmake) maps EE memory writable and
+    # flips code pages to read+execute as it links them, healing missed pages with a Darwin-only
+    # signal handler. Android apps may map read+write+execute memory: the EE heap is mapped RWX and
+    # linked code stays writable (the heap is reused for data when levels change), so no fault
+    # handler is needed. The instruction cache is flushed where Ottsel flushes it.
+    edit(root / "game/runtime.cpp", [
+        ("(u8*)mmap((void*)EE_MAIN_MEM_MAP, EE_MAIN_MEM_SIZE, PROT_READ | PROT_WRITE,",
+         "(u8*)mmap((void*)EE_MAIN_MEM_MAP, EE_MAIN_MEM_SIZE, PROT_READ | PROT_WRITE | BOLT_EE_EXEC,"),
+    ])
+    for rel in ("game/kernel/jak1/kscheme.cpp", "game/kernel/jak1/klink.cpp"):
+        f = root / rel
+        t = f.read_text()
+        if "BOLT_EE_WRITE" not in t:
+            assert "PROT_READ | PROT_EXEC" in t, f"{rel}: RX flip not found"
+            t = t.replace("PROT_READ | PROT_EXEC", "PROT_READ | PROT_EXEC | BOLT_EE_WRITE")
+            f.write_text(t)
+            print(f"patched: {f}")
+    (root / "game/bolt_android_compat.h").write_text('''// Bolt Native: Android stand-ins, force-included in OpenGOAL's C++ sources (android.cmake).
+#pragma once
+#if defined(__ANDROID__) && defined(__cplusplus)
+#include <cstddef>
+#include <sys/mman.h>
+// Darwin's instruction cache flush, used by Ottsel's no-emit linker after code is written.
+static inline void sys_icache_invalidate(void* start, size_t len) {
+  __builtin___clear_cache(static_cast<char*>(start), static_cast<char*>(start) + len);
+}
+#endif
+#ifndef BOLT_EE_EXEC
+#define BOLT_EE_EXEC 0
+#endif
+#ifndef BOLT_EE_WRITE
+#define BOLT_EE_WRITE 0
+#endif
+''')
+
     glue = root / "game/bolt_android_glue.cpp"
     glue.write_text('''// Bolt Native: Android counterparts of Ottsel's iOS shell functions.
 #include <cstdlib>

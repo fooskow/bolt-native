@@ -28,7 +28,10 @@ cmake_policy(SET CMP0079 NEW)
 # the extractor one executable, sharing Bolt's single libSDL3.so with SDLActivity.
 set(STATICALLY_LINK ON CACHE BOOL "" FORCE)
 # MAP_32BIT is x86-64 only; OpenGOAL only uses it on a path disabled by EE_MEM_LOW_MAP.
-add_compile_definitions(OTTSEL_GLES BOLT_ANDROID MAP_32BIT=0)
+# OTTSEL_NO_EMIT: Ottsel's ARM64 runtime (no x86 code generation at run time; Jak 1).
+# BOLT_EE_*: EE memory read+write+execute on Android (patch_android.py).
+set(OTTSEL_NO_EMIT ON CACHE BOOL "" FORCE)
+add_compile_definitions(OTTSEL_GLES BOLT_ANDROID MAP_32BIT=0 BOLT_EE_EXEC=PROT_EXEC BOLT_EE_WRITE=PROT_WRITE)
 # Every ARMv8.2 core (the Thor's included) has the CRC32 instructions common/util/crc32.h uses.
 add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:-march=armv8.2-a+crc>")
 # Bionic has pthread and rt in libc and libc++ has <filesystem> built in: empty stand-ins satisfy
@@ -49,7 +52,8 @@ add_compile_options(
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdlib>"
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstring>"
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdint>"
-  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdio>")
+  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdio>"
+  "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_SOURCE_DIR}/game/bolt_android_compat.h>")
 
 function(bolt_android_finalize)
   # Force-include the GLES compatibility header in the renderer sources only, as Ottsel does.
