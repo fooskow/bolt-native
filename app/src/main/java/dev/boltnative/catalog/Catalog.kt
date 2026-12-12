@@ -8,15 +8,18 @@ enum class Tier(val label: String, val description: String) {
     A("A", "Motore nativo pronto"),
     A_MINUS("A−", "Motore nativo quasi pronto"),
     B("B", "Motore nativo con problemi noti"),
-    C("C", "Nessun motore nativo: emulazione ARMSX2");
+    C("C", "Nessun motore nativo: emulazione ARMSX2"),
+    SOON("PRESTO", "Port nativo in sviluppo: non ancora avviabile");
 
-    val isNative: Boolean get() = this != C
+    /** A native engine runs the game in this build (SOON and C do not). */
+    val isNative: Boolean get() = this != C && this != SOON
 
     companion object {
         fun parse(s: String): Tier = when (s.trim()) {
             "A" -> A
             "A-", "A−" -> A_MINUS
             "B" -> B
+            "soon", "SOON" -> SOON
             else -> C
         }
     }

@@ -77,6 +77,11 @@ android {
             // Engine libraries and bundles produced by scripts/build_engines.sh.
             jniLibs.srcDir("../engines-out/jniLibs")
             assets.srcDir("../engines-out/assets")
+            // SafeHouse's Java layer and its two resources (engines/safehouse/prepare_java.py), when built.
+            if (rootProject.file("engines-out/safehouse/java").isDirectory) {
+                java.srcDir("../engines-out/safehouse/java")
+                res.srcDir("../engines-out/safehouse/res")
+            }
         }
     }
 
@@ -88,7 +93,7 @@ android {
             keepDebugSymbols += "**/libbolt-*.so"
             // Bolt builds these itself; an engine bundle shipping its own copy must not clash.
             pickFirsts += listOf(
-                "**/libc++_shared.so", "**/libSDL3.so", "**/libhook_impl.so", "**/libmain_hook.so",
+                "**/libc++_shared.so", "**/libSDL3.so", "**/libSDL2.so", "**/libhook_impl.so", "**/libmain_hook.so",
                 "**/libfile_redirect_hook.so", "**/libgsl_alloc_hook.so",
             )
         }

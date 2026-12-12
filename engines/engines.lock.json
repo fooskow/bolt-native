@@ -62,9 +62,9 @@
       "why": "TwinPocket is an SDL2 app: sdl2-compat gives it the SDL2 API on top of the one libSDL3.so all engines share. Checked to build against SDL release-3.4.18 headers."
     },
     "safehouse": {
-      "repo": null,
-      "ref": null,
-      "why": "Sly Cooper 1 and 2 (SafeHouse). Repository URL to pin: the project publishes builds and its source on GitHub (FridiNaTor1). Until pinned, the safehouse engine is skipped by CI."
+      "repo": "https://github.com/FridiNaTor1/SafeHouse",
+      "ref": "1479a8659d8f154d42699c063a200db7a6366135",
+      "why": "Sly Cooper 1, 2 and 3 native ports with SafeHouse's own Android recipe (the AYN Thor is among its supported GPUs). Sly1/ is a submodule (fetched recursively)."
     }
   }
 }

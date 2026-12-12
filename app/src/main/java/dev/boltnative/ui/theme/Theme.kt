@@ -33,6 +33,7 @@ object Ps2 {
         "A" -> Ok
         "A−", "A-" -> Color(0xFFB7E35A)
         "B" -> Warn
+        "PRESTO" -> Crystal
         else -> Dim
     }
 }

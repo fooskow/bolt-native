@@ -5,11 +5,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      engines:
-        description: "Motori da compilare (spazio-separati, vuoto = tutti)"
-        required: false
-        default: ""
 
 concurrency:
   group: android-${{ github.ref }}
@@ -48,11 +43,124 @@ jobs:
         run: |
           for i in 1 2 3; do ./gradlew --no-daemon :app:testDebugUnitTest && exit 0; echo "retry $i"; sleep $((i * 60)); done; exit 1
 
-  apk:
-    name: APK (arm64)
+  # Every engine in its own job, all at once: a run takes as long as the slowest engine, not the sum.
+  # Each engine's output is cached by a hash of its inputs (its folder under engines/, the source
+  # pins, the build orchestration): an engine whose inputs did not change is not rebuilt at all,
+  # and one that did reuses compiled objects through ccache. A failing engine never stops the others
+  # or the APK: its games say "motore non incluso in questa build".
+  engine:
+    name: Motore ${{ matrix.engine }}
     needs: tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: sdl
+            sources: SDL
+            work: build/android/sdl
+          - engine: openrac
+            sources: SDL libadrenotools openrac
+            work: build/android/openrac-unused
+          - engine: opengoal
+            sources: SDL opengoal ottsel jak-project-switch
+            work: build/android/opengoal-unused
+          - engine: twinpocket
+            sources: SDL twinpocket sdl2-compat
+            work: build/android/twinpocket-deps
+          - engine: safehouse
+            sources: SDL sdl2-compat safehouse
+            work: build/android/safehouse/deps
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 3G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v5
+      - name: Inputs of this engine
+        id: inputs
+        run: |
+          h=$(cat engines/engines.lock.json scripts/build_engines.sh scripts/fetch_engines.py \
+                $(find "engines/${{ matrix.engine }}" -type f | sort) | sha256sum | cut -c1-24)
+          echo "hash=$h" >> "$GITHUB_OUTPUT"
+      - name: Engine already built with these inputs?
+        id: out
+        uses: actions/cache/restore@v5
+        with:
+          path: engines-out
+          key: engine-out-${{ matrix.engine }}-${{ steps.inputs.outputs.hash }}
+      - name: NDK (runner's latest) and CMake
+        if: steps.out.outputs.cache-hit != 'true'
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties"
+      - name: Host tools
+        if: steps.out.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build clang zip ccache glslang-tools spirv-cross
+          if [ "${{ matrix.engine }}" = openrac ]; then rustup target add aarch64-linux-android; corepack enable; fi
+      - name: Compiler cache
+        if: steps.out.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.engine }}-${{ github.run_id }}
+          restore-keys: ccache-${{ matrix.engine }}-
+      - name: Work cache (toolchains, prebuilt dependencies)
+        if: steps.out.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: |
+            ${{ matrix.work }}
+            ~/.cache/bolt-downloads
+          key: work-${{ matrix.engine }}-${{ hashFiles('engines/engines.lock.json') }}
+          restore-keys: work-${{ matrix.engine }}-
+      - name: Fetch pinned sources
+        if: steps.out.outputs.cache-hit != 'true'
+        run: python3 scripts/fetch_engines.py ${{ matrix.sources }}
+      - name: Build
+        id: build
+        if: steps.out.outputs.cache-hit != 'true'
+        run: |
+          rm -rf engines-out
+          scripts/build_engines.sh ${{ matrix.engine }}
+          st="$(cat engines-out/assets/engines/status/${{ matrix.engine }})"
+          echo "status=$st" >> "$GITHUB_OUTPUT"
+          # A failed engine ships nothing but its status: no half-copied libraries in the APK.
+          if [ "$st" != ok ]; then
+            find engines-out -type f ! -path "*/status/*" -delete
+          fi
+          ccache -s | head -8 || true
+      - name: Keep the engine for the next runs
+        if: steps.build.outputs.status == 'ok'
+        uses: actions/cache/save@v5
+        with:
+          path: engines-out
+          key: engine-out-${{ matrix.engine }}-${{ steps.inputs.outputs.hash }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: engine-${{ matrix.engine }}
+          path: |
+            engines-out/
+            build/logs/*.log
+          if-no-files-found: warn
+
+  apk:
+    name: APK (arm64)
+    needs: [tests, engine]
+    if: always() && needs.tests.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     env:
       HAS_SIGNING_KEY: ${{ secrets.BOLT_KEYSTORE_B64 != '' }}
     steps:
@@ -66,32 +174,26 @@ jobs:
           [ -x "$SDKM" ] || SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-          # One NDK for the app and every engine (same libc++_shared): the runner's latest, as OpenRAC.
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo "BOLT_NDK_VERSION=$(grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties" | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"
-          grep Pkg.Revision "$ANDROID_NDK_LATEST_HOME/source.properties"
-      - name: Host tools for the engines
+      - name: Engines from this run
+        uses: actions/download-artifact@v5
+        with:
+          pattern: engine-*
+          path: artifacts
+      - name: Merge the engines
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build clang zip glslang-tools spirv-cross
-          rustup target add aarch64-linux-android
-          corepack enable
-      - name: Cache engine builds
-        uses: actions/cache@v5
-        with:
-          path: |
-            external
-            build/android
-          key: engines-${{ hashFiles('engines/engines.lock.json', 'engines/**/*.sh', 'engines/**/*.cmake', 'engines/**/*.py') }}
-      - name: Cache third-party downloads
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/bolt-downloads
-          key: bolt-downloads-v1
-      - name: Fetch pinned sources
-        run: python3 scripts/fetch_engines.py
-      - name: Build engines
-        run: scripts/build_engines.sh ${{ github.event.inputs.engines }}
+          mkdir -p engines-out
+          for d in artifacts/engine-*; do
+            [ -d "$d/engines-out" ] && cp -a "$d/engines-out/." engines-out/ || cp -a "$d/." engines-out/ 2>/dev/null || true
+          done
+          rm -rf engines-out/build
+          scripts/build_engines.sh --manifest
+          grep -q '"sdl": "ok"' engines-out/assets/engines/manifest.json || { echo "SDL non compilata: nessun motore può partire" >&2; exit 1; }
+          { echo "### Motori in questa build"; sed -n 's/^ *"\(.*\)": "\(.*\)".*/- **\1**: \2/p' engines-out/assets/engines/manifest.json; } >> "$GITHUB_STEP_SUMMARY"
+          ls -la engines-out/jniLibs/arm64-v8a
+      - name: Pinned sources the app build needs (SDL Java glue, adrenotools, libchdr)
+        run: python3 scripts/fetch_engines.py SDL libadrenotools libchdr
       - name: Signing key
         if: env.HAS_SIGNING_KEY == 'true'
         env:
@@ -118,7 +220,6 @@ jobs:
           path: |
             dist/*.apk
             engines-out/assets/engines/manifest.json
-            build/logs/*.log
           if-no-files-found: error
 
   release:

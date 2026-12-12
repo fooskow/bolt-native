@@ -89,45 +89,31 @@
       "needsIso": true
     },
     "safehouse": {
-      "name": "SafeHouse",
+      "name": "SafeHouse (Sly Cooper)",
       "kind": "decompilation",
-      "license": "mixed (see upstream)",
-      "upstream": null,
-      "_upstream": "SafeHouse (FridiNaTor1, naga) publishes Windows/Linux/macOS/Switch builds. Its repository URL must be pinned in engines/engines.lock.json before CI can build the Android library; the Switch build proves the code runs on AArch64.",
-      "renderer": "gles",
+      "license": "see upstream (SafeHouse / ProjectCane, mixed); LGPL (FFmpeg); Zlib (SDL, FAudio)",
+      "upstream": "https://github.com/FridiNaTor1/SafeHouse",
+      "renderer": "vulkan+gles",
       "customDriver": false,
       "adpf": "bolt",
-      "setup": [
-        {
-          "id": "install",
-          "label": "Installazione dal disco",
-          "program": "lib:bolt-safehouse-cli",
-          "args": [
-            "install",
-            "--game",
-            "${GAME}",
-            "--disc",
-            "${DISC}",
-            "--out",
-            "${ENGINE_DIR}"
-          ],
-          "heavy": false
-        }
-      ],
-      "launch": {
-        "library": "bolt-safehouse",
-        "args": [
-          "--game",
-          "${GAME}",
-          "--data",
-          "${ENGINE_DIR}"
+      "_integration": "SafeHouse's launcher program, installer and games are built from its own Android recipe and hosted inside Bolt's APK (org.safehouse.android classes, processes :sh_*). Bolt prepares the disc (plain ISO), runs SafeHouse's installer headless (--install ISO), then starts the game through SafeHouse's launcher program (--play sly1|sly2|sly3). SafeHouse's own settings screen opens from the game page. SDL2 calls go through sdl2-compat to Bolt's SDL3.",
+      "setup": [],
+      "needsIso": true,
+      "hosted": {
+        "activity": "org.safehouse.android.DirectActivity",
+        "settingsActivity": "org.safehouse.android.LauncherActivity",
+        "library": "safehouse",
+        "install": [
+          "--install",
+          "${DISC}"
         ],
-        "env": {
-          "BOLT_TELEMETRY_FILE": "${TELEMETRY}"
-        }
+        "play": [
+          "--play",
+          "${GAME}"
+        ],
+        "installedDir": "share/SafeHouse/installations/${GAME}"
       },
-      "status": "pending-upstream-pin",
-      "needsIso": true
+      "status": "building"
     },
     "twinpocket": {
       "name": "TwinPocket (Crash Twinsanity)",
@@ -178,6 +164,17 @@
       "upstream": "https://github.com/ARMSX2",
       "external": true,
       "_external": "Tier C games open in the ARMSX2 app installed on the device, with the disc handed over through Bolt's FileProvider. Bolt shows the per-game profile (renderer, upscale, fps) to apply there. When a native engine for the game ships, the catalog's nativeWatch moves the game over. Bolt does not guess the emulator's package name: the first time it asks Android for an app that opens the disc (chooser) and remembers the answer."
+    },
+    "pending": {
+      "name": "Port nativo in arrivo",
+      "kind": "pending",
+      "license": "",
+      "upstream": null,
+      "renderer": "gles",
+      "customDriver": false,
+      "adpf": "bolt",
+      "setup": [],
+      "_pending": "Games whose native port exists upstream but is not playable yet, or not integrated in Bolt yet. They cannot be started: the game page says why. nativeWatch names the engine that will take them."
     }
   }
 }

@@ -64,6 +64,65 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- SafeHouse (Sly Cooper 1-3), hosted in Bolt: its launcher program (headless install / play,
+             and its settings screen), its game activity and services, in processes of their own as in the
+             SafeHouse app. Classes from engines/safehouse (prepare_java.py); Bolt starts them only when
+             libsafehouse.so is in the APK (LaunchPlanner.hostedIncluded). -->
+        <activity
+            android:name="org.safehouse.android.LauncherActivity"
+            android:process=":sh_launcher"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.boltnative.safehouse"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode"
+            android:theme="@style/Theme.Bolt.Game" />
+        <activity
+            android:name="org.safehouse.android.DirectActivity"
+            android:process=":sh_direct"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.boltnative.safehouse.direct"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode"
+            android:theme="@style/Theme.Bolt.Game" />
+        <activity
+            android:name="org.safehouse.android.GameActivity"
+            android:process=":sh_game"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.boltnative.safehouse.game"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:preferMinimalPostProcessing="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode"
+            android:theme="@style/Theme.Bolt.Game" />
+        <activity
+            android:name="org.safehouse.android.FlatGameActivity"
+            android:process=":sh_game"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.boltnative.safehouse.game"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:preferMinimalPostProcessing="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode"
+            android:theme="@style/Theme.Bolt.Game" />
+        <receiver android:name="org.safehouse.android.InstallResultReceiver" android:exported="false" />
+        <service android:name="org.safehouse.android.ExtractorService" android:exported="false" android:process=":sh_extract" />
+        <service android:name="org.safehouse.android.RuntimeToolService" android:exported="false" android:process=":sh_tool" />
+        <service android:name="org.safehouse.android.LauncherKeeperService" android:exported="false" />
+        <service android:name="org.safehouse.android.RuntimeKeeperService" android:exported="false" android:process=":sh_game" />
+        <provider
+            android:name="org.safehouse.android.SafeHouseDocumentsProvider"
+            android:authorities="dev.boltnative.safehouse.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
+        </provider>
+
         <!-- Result of a self-update install (Updater.install). -->
         <receiver android:name=".update.InstallResultReceiver" android:exported="false" />
 

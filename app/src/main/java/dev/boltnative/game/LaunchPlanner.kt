@@ -26,9 +26,12 @@ class LaunchPlanner(private val context: Context) {
         data class Native(val intent: Intent, val notice: String?) : Plan
         data class External(val intent: Intent, val profileHint: String) : Plan
         data class NotReady(val reason: String) : Plan
+        /** An engine hosted in Bolt's APK (SafeHouse): its own activity, started headless. */
+        data class Hosted(val intent: Intent, val notice: String?) : Plan
     }
 
     fun plan(game: Game, inst: InstalledGame): Plan {
+        if (game.tier == dev.boltnative.catalog.Tier.SOON) return Plan.NotReady(game.status)
         val engine = Bolt.engines[game.engine] ?: return Plan.NotReady("Motore ${game.engine} sconosciuto")
         if (engine.external) return externalPlan(game, inst)
         val launch = engine.launch ?: return Plan.NotReady("${engine.name} non ha un comando di avvio")
@@ -85,6 +88,60 @@ class LaunchPlanner(private val context: Context) {
             .putExtra(EngineActivity.EXTRA_TELEMETRY, Bolt.library.telemetryFile(game.id).path)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Plan.Native(intent, notice)
+    }
+
+    /** True when the hosted engine was built into this APK. */
+    fun hostedIncluded(engine: dev.boltnative.engine.EngineSpec): Boolean {
+        val h = engine.hosted ?: return false
+        return File(context.applicationInfo.nativeLibraryDir, "lib${h.library}.so").exists()
+    }
+
+    /**
+     * The hosted engine has a finished installation of this game: its folder (installedDir, or the
+     * same name with a region suffix: installations/sly2-pal) holds files.
+     */
+    fun hostedInstalled(game: Game, engine: dev.boltnative.engine.EngineSpec): Boolean {
+        val h = engine.hosted ?: return false
+        val key = game.engineGame ?: game.id
+        val dir = File(context.filesDir, h.installedDir.replace("\${GAME}", key))
+        val parent = dir.parentFile ?: return false
+        return parent.listFiles()?.any { f ->
+            f.isDirectory && (f.name == dir.name || f.name.startsWith(dir.name + "-")) && (f.list()?.isNotEmpty() == true)
+        } == true
+    }
+
+    /** Installs the game with the hosted engine's own installer, from the disc Bolt imported. */
+    fun hostedInstall(game: Game, inst: InstalledGame): Plan = hostedPlan(game, inst, install = true)
+
+    /** Starts the game through the hosted engine's launcher program (`--play`). */
+    fun hostedPlay(game: Game, inst: InstalledGame): Plan = hostedPlan(game, inst, install = false)
+
+    /** The hosted engine's settings screen (its own launcher UI, inside Bolt). */
+    fun hostedSettings(engine: dev.boltnative.engine.EngineSpec): Intent? {
+        val activity = engine.hosted?.settingsActivity ?: return null
+        if (!hostedIncluded(engine)) return null
+        return Intent().setClassName(context, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    private fun hostedPlan(game: Game, inst: InstalledGame, install: Boolean): Plan {
+        val engine = Bolt.engines[game.engine] ?: return Plan.NotReady("Motore ${game.engine} sconosciuto")
+        val h = engine.hosted ?: return Plan.NotReady("${engine.name} non è un motore ospitato")
+        if (!hostedIncluded(engine)) {
+            return Plan.NotReady("Il motore ${engine.name} non è incluso in questa build dell'APK (lib${h.library}.so)")
+        }
+        val installer = EngineInstaller(context)
+        val iso = installer.isoPathFor(inst, engine) ?: inst.discPath
+        if (install && !File(iso).isFile) return Plan.NotReady("Il disco non è ancora pronto: premi «Prepara disco»")
+        val ph = installer.placeholders(game, inst, iso)
+        val args = ph.expandAll(if (install) h.install else h.play)
+        val intent = Intent().setClassName(context, h.activity)
+            .putExtra("arguments", args.toTypedArray())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val notice = if (install)
+            "Installazione di ${game.title} con SafeHouse: converte i dati del disco (5-15 minuti, 5-8 GB). " +
+                "Lo schermo resta scuro finché non finisce, poi torni qui."
+        else null
+        return Plan.Hosted(intent, notice)
     }
 
     /**

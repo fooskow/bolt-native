@@ -6,6 +6,13 @@ commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 
 ## Prossima versione
 
+### Novità
+- Sly Cooper 1, 2 e 3 integrati in Bolt con SafeHouse: importi il disco, Bolt lo installa e lo avvia, tutto dentro l'app (Sly 3 è ancora incompleto lato SafeHouse)
+- Crash Twinsanity integrato con TwinPocket, il port nativo Android ARM64
+- Schede oneste per ogni gioco: cosa è giocabile oggi, cosa è sperimentale e cosa arriverà
+- Tolti dalla libreria i giochi che potevano girare solo in emulazione: Bolt contiene solo port nativi
+- Build molto più veloci: motori compilati in parallelo e ricompilati solo quando cambiano
+
 ### Motori
 - Ratchet & Clank: download dei componenti più robusto (mirror e cache), niente più build saltate per errori 429
 - Jak and Daxter: il motore OpenGOAL ora usa un contesto OpenGL ES 3.2 nativo di Android invece del percorso iOS/Metal di Ottsel

@@ -30,6 +30,23 @@ data class LaunchSpec(
     val mods: List<String> = emptyList(),
 )
 
+/**
+ * An engine that brings its own program and activities into Bolt's APK (SafeHouse): Bolt starts its
+ * activity headless with the install or play arguments instead of running setup steps itself.
+ */
+data class HostedSpec(
+    /** Activity class, in Bolt's APK, that runs the engine's launcher program without its window. */
+    val activity: String,
+    /** Activity with the engine's own settings (renderer, controls), opened from the game page. */
+    val settingsActivity: String?,
+    /** The engine's main library (without lib/.so): present in the APK when the engine was built. */
+    val library: String,
+    val install: List<String>,
+    val play: List<String>,
+    /** Where the engine puts a finished installation, relative to filesDir, with ${GAME}. */
+    val installedDir: String,
+)
+
 data class EngineSpec(
     val id: String,
     val name: String,
@@ -52,6 +69,7 @@ data class EngineSpec(
     val needsIso: Boolean = false,
     /** APK asset zip unpacked into ${ENGINE_DIR} before setup (engine reads its own tree). */
     val projectBundle: String? = null,
+    val hosted: HostedSpec? = null,
 )
 
 class EngineRegistry(val engines: Map<String, EngineSpec>) {
@@ -100,6 +118,16 @@ class EngineRegistry(val engines: Map<String, EngineSpec>) {
                     status = e.optStringOrNull("status"),
                     needsIso = e.optBoolean("needsIso", false),
                     projectBundle = e.optStringOrNull("projectBundle"),
+                    hosted = e.optJSONObject("hosted")?.let { h ->
+                        HostedSpec(
+                            activity = h.getString("activity"),
+                            settingsActivity = h.optStringOrNull("settingsActivity"),
+                            library = h.getString("library"),
+                            install = h.optJSONArray("install").strings(),
+                            play = h.optJSONArray("play").strings(),
+                            installedDir = h.getString("installedDir"),
+                        )
+                    },
                 )
             }
             return EngineRegistry(out)

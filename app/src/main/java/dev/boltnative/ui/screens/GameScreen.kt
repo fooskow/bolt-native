@@ -31,11 +31,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import dev.boltnative.catalog.Tier
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -100,6 +103,13 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
         }
     }
 
+    // Back from SafeHouse's installer or game: re-read whether the installation is there.
+    var resumes by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Indietro", tint = Ps2.Crystal) }
@@ -138,9 +148,35 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Ps2Button(if (inst == null) "Importa disco" else "Cambia disco", { picker.launch(arrayOf("*/*")) })
-            if (inst != null && engine != null) {
+            if (game.tier != Tier.SOON) {
+                Ps2Button(if (inst == null) "Importa disco" else "Cambia disco", { picker.launch(arrayOf("*/*")) })
+            }
+            if (inst != null && engine != null && game.tier != Tier.SOON) {
+                val planner = remember { LaunchPlanner(ctx) }
+                fun startHosted(p: LaunchPlanner.Plan) {
+                    when (p) {
+                        is LaunchPlanner.Plan.Hosted -> {
+                            p.notice?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+                            ctx.startActivity(p.intent)
+                        }
+                        is LaunchPlanner.Plan.NotReady -> message = p.reason
+                        else -> {}
+                    }
+                }
                 when {
+                    // SafeHouse (Sly): Bolt prepares the disc, SafeHouse's own installer converts it, then
+                    // Bolt starts the game through SafeHouse's launcher program, all inside Bolt.
+                    engine.hosted != null && inst.state == InstallState.READY -> key(resumes) {
+                        if (planner.hostedInstalled(game, engine)) {
+                            Ps2Button("Gioca", { startHosted(planner.hostedPlay(game, inst)) }, accent = accent)
+                            Ps2Button("Reinstalla", { startHosted(planner.hostedInstall(game, inst)) }, accent = Ps2.Dim)
+                        } else {
+                            Ps2Button("Installa gioco", { startHosted(planner.hostedInstall(game, inst)) }, accent = accent)
+                        }
+                        planner.hostedSettings(engine)?.let { settings ->
+                            Ps2Button("Impostazioni SafeHouse", { ctx.startActivity(settings) }, accent = Ps2.Dim)
+                        }
+                    }
                     engine.external -> Ps2Button("Gioca (ARMSX2)", {
                         when (val p = LaunchPlanner(ctx).plan(game, inst)) {
                             is LaunchPlanner.Plan.External -> try {
@@ -165,9 +201,10 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                     }, accent = accent)
                     inst.state == InstallState.QUEUED || inst.state == InstallState.SETTING_UP ->
                         Ps2Button("Annulla installazione", { SetupWorker.cancel(ctx, gameId) }, accent = Ps2.Warn)
-                    else -> Ps2Button("Installa", { SetupWorker.enqueue(ctx, gameId) }, accent = accent)
+                    else -> Ps2Button(if (engine.hosted != null) "Prepara disco" else "Installa",
+                        { SetupWorker.enqueue(ctx, gameId) }, accent = accent)
                 }
-                if (inst.state == InstallState.READY && !engine.external) {
+                if (inst.state == InstallState.READY && !engine.external && engine.hosted == null) {
                     Ps2Button("Reinstalla", { SetupWorker.enqueue(ctx, gameId) }, accent = Ps2.Dim)
                 }
                 Ps2Button("Log", { showLog = !showLog }, accent = Ps2.Dim)

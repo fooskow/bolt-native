@@ -36,10 +36,12 @@ class LogicTest {
         val jak = catalog.gamesIn("jak").map { it.id }
         val rac = catalog.gamesIn("rac").map { it.id }
         val sly = catalog.gamesIn("sly").map { it.id }
-        assertEquals(listOf("jak1", "jak2", "jak3", "jakx"), jak)
+        assertEquals(listOf("jak1", "jak2", "jak3"), jak)
         assertEquals(listOf("rac1", "rac2", "rac3", "rac4", "rac5", "rac6"), rac)
         assertEquals(listOf("sly1", "sly2", "sly3"), sly)
-        assertTrue(catalog.gamesIn("picks").size >= 8)
+        assertTrue(catalog.gamesIn("picks").size >= 4)
+        // No emulator-only game in the library: every game has a native engine or a native port on the way.
+        assertTrue(catalog.games.none { it.engine == "armsx2" })
     }
 
     @Test
@@ -62,8 +64,9 @@ class LogicTest {
         assertEquals("jak2", catalog.match("SCKA-20010")?.game?.id)
         assertEquals("jak3", catalog.match("SCKA_200.40")?.game?.id)
         assertNull(catalog.match("SLUS-99999"))
-        assertEquals(Tier.A, catalog.game("jak1")?.tier)
-        assertEquals(Tier.A_MINUS, catalog.game("sly1")?.tier)
+        assertEquals(Tier.B, catalog.game("jak1")?.tier)  // sperimentale su Android finché non è provato
+        assertEquals(Tier.A, catalog.game("sly1")?.tier)
+        assertEquals(Tier.SOON, catalog.game("rac3")?.tier)
     }
 
     @Test
@@ -274,5 +277,19 @@ class LogicTest {
             } catch (_: IllegalArgumentException) {
             }
         }
+    }
+
+    @Test
+    fun hostedAndNewEnginesAreWired() {
+        val sh = engines["safehouse"]!!.hosted!!
+        assertEquals("org.safehouse.android.DirectActivity", sh.activity)
+        assertEquals(listOf("--install", "\${DISC}"), sh.install)
+        assertEquals(listOf("--play", "\${GAME}"), sh.play)
+        assertTrue(engines["safehouse"]!!.needsIso)
+        for (g in catalog.games.filter { it.engine == "safehouse" }) assertNotNull("${g.id} engineGame", g.engineGame)
+        val tp = engines["twinpocket"]!!.launch!!
+        assertEquals("bolt-twinsanity", tp.library)
+        assertEquals(listOf("--te-iso", "\${DISC}"), tp.args)
+        for (g in catalog.games.filter { it.tier == Tier.SOON }) assertEquals("pending", g.engine)
     }
 }

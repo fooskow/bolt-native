@@ -9,7 +9,30 @@
 # plus the CI summary say exactly what is in the APK. SDL is required (every engine needs it).
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-all=(sdl openrac opengoal twinpocket)
+
+# engines-out/assets/engines/manifest.json from every status file present (one per engine).
+write_manifest() {
+  local dir="$1/engines-out/assets/engines" first=1
+  mkdir -p "$dir/status"
+  {
+    echo '{ "format": 1, "engines": {'
+    for f in "$dir"/status/*; do
+      [ -f "$f" ] || continue
+      [ $first -eq 1 ] || echo ','
+      first=0
+      printf '  "%s": "%s"' "$(basename "$f")" "$(tr -d '[:space:]' < "$f")"
+    done
+    echo ''
+    echo '} }'
+  } > "$dir/manifest.json"
+}
+# scripts/build_engines.sh --manifest: only (re)write the manifest from the status files.
+if [ "${1:-}" = "--manifest" ]; then
+  write_manifest "$root"
+  cat "$root/engines-out/assets/engines/manifest.json"
+  exit 0
+fi
+all=(sdl openrac opengoal twinpocket safehouse)
 wanted=("$@")
 [ ${#wanted[@]} -eq 0 ] && wanted=("${all[@]}")
 
@@ -32,17 +55,11 @@ for e in "${wanted[@]}"; do
   echo "::endgroup::"
 done
 
-{
-  echo '{ "format": 1, "engines": {'
-  first=1
-  for e in "${!status[@]}"; do
-    [ $first -eq 1 ] || echo ','
-    first=0
-    printf '  "%s": "%s"' "$e" "${status[$e]}"
-  done
-  echo ''
-  echo '} }'
-} > "$root/engines-out/assets/engines/manifest.json"
+# One status file per engine, so the outputs of engines built in separate CI jobs merge into one
+# engines-out/ and the manifest below covers all of them.
+mkdir -p "$root/engines-out/assets/engines/status"
+for e in "${!status[@]}"; do echo "${status[$e]}" > "$root/engines-out/assets/engines/status/$e"; done
+write_manifest "$root"
 
 echo "Engines:"
 for e in "${!status[@]}"; do echo "  $e: ${status[$e]}"; done

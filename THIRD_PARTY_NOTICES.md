@@ -9,7 +9,11 @@ repository, includes game code or assets.
 | [Ottsel](https://github.com/chrissotraidis/ottsel) | OpenGOAL OpenGL ES renderer and ARM64 work (patch) | ISC |
 | [jak-project-switch](https://github.com/fildicio/jak-project-switch) | two ARM64 emitter fixes, ported in `engines/opengoal/apply_bolt_hooks.py` | ISC |
 | [OpenRAC](https://github.com/OpenRAC/OpenRAC) | Ratchet & Clank engines, setup bundle, mod SDK | GPL-3.0-or-later (port, launcher), per-game decomp licenses (GPL-3.0 / MIT), MIT (SDK) |
-| [TwinPocket](https://github.com/GU12LHERME/TwinPocket) | Crash Twinsanity engine | see upstream |
+| [TwinPocket](https://github.com/GU12LHERME/TwinPocket) (TwinsanityEvolved, NativeEE) | Crash Twinsanity engine | MIT (see upstream LICENSE); FFmpeg LGPL-2.1 (static, upstream recipe) |
+| [SafeHouse](https://github.com/FridiNaTor1/SafeHouse) (ProjectCane) | Sly Cooper 1-3: launcher program, installer, games, Java layer | see upstream THIRD_PARTY_NOTICES.md (shipped in assets/safehouse-licenses); no top-level license file upstream |
+| [sdl2-compat](https://github.com/libsdl-org/sdl2-compat) | SDL2 API over SDL3 for TwinPocket and SafeHouse | Zlib |
+| [FFmpeg](https://ffmpeg.org) | Sly movies (shared libs, SafeHouse recipe), Twinsanity videos (static, TwinPocket recipe) | LGPL-2.1-or-later |
+| [FAudio](https://github.com/FNA-XNA/FAudio) | Sly audio | Zlib |
 | [SDL](https://github.com/libsdl-org/SDL) | windowing, input, audio; Java glue | Zlib |
 | [libadrenotools](https://github.com/bylaws/libadrenotools) | custom Adreno Vulkan drivers | BSD-2-Clause |
 | [libchdr](https://github.com/rtissera/libchdr) | CHD disc images | BSD-3-Clause |

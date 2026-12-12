@@ -30,7 +30,7 @@
       "series": "jak",
       "title": "Jak and Daxter: The Precursor Legacy",
       "year": 2001,
-      "tier": "A",
+      "tier": "B",
       "engine": "opengoal",
       "engineGame": "jak1",
       "companion": "jak1",
@@ -54,7 +54,7 @@
           "source": "OpenGOAL decompiler configs"
         }
       ],
-      "status": "Motore OpenGOAL con backend ARM64 ufficiale. Il gioco più maturo dell'intera libreria.",
+      "status": "OpenGOAL: completo dall'inizio alla fine su PC. Su Android è il primo port di Bolt (renderer OpenGL ES di Ottsel, compilatore GOAL ARM64): sperimentale finché non è provato sul Thor.",
       "boost": [
         "✓ Fix ARM64 del compilatore GOAL (dal port Switch)",
         "✓ Telemetria companion: celle, orb, scout fly",
@@ -100,7 +100,7 @@
           "source": "OpenGOAL jak2_config.jsonc"
         }
       ],
-      "status": "Completo su PC (beta upstream). Su ARM64 Bolt integra le fix del generatore di codice trovate dal port Switch; le ottimizzazioni Switch per Jak II sono in lavorazione.",
+      "status": "OpenGOAL: completo dall'inizio alla fine su PC. Su Android usa lo stesso port di Jak 1 più le correzioni ARM64 del port Switch: sperimentale finché non è provato sul Thor.",
       "boost": [
         "✓ Fix ARM64 del compilatore GOAL (dal port Switch)",
         "→ Prefetch delle aree e texture compresse (FIX 74/76 Switch)",
@@ -141,7 +141,7 @@
           "source": "OpenGOAL jak3_config.jsonc"
         }
       ],
-      "status": "Beta su PC. Il port Switch ha corretto bug del generatore di codice ARM64 di OpenGOAL (secondo il loro changelog, anche un crash nella lotta col robot Precursor): Bolt integra le due fix documentate nel codice.",
+      "status": "OpenGOAL: completo su PC (uscito per ultimo). Su Android come Jak 2: sperimentale finché non è provato sul Thor.",
       "boost": [
         "✓ Fix ARM64 del compilatore GOAL (dal port Switch)",
         "→ Patch prestazioni del port Switch",
@@ -150,44 +150,6 @@
       "defaults": {
         "fps": 30,
         "profile": "eco"
-      }
-    },
-    {
-      "id": "jakx",
-      "series": "jak",
-      "title": "Jak X: Combat Racing",
-      "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [
-        {
-          "serial": "SCUS-97429",
-          "region": "NTSC-U",
-          "verified": true,
-          "source": "PCSX2 wiki / OpenGOAL configs"
-        },
-        {
-          "serial": "SCUS-97574",
-          "region": "NTSC-U Greatest Hits",
-          "verified": true,
-          "source": "PCSX2 wiki"
-        },
-        {
-          "serial": "SCES-53286",
-          "region": "PAL",
-          "verified": true,
-          "source": "PCSX2 wiki / OpenGOAL configs"
-        }
-      ],
-      "status": "OpenGOAL ha avviato la decompilazione (kernel e config jakx nel ramo principale), non ancora giocabile. Nel frattempo: ARMSX2 con profilo dedicato.",
-      "nativeWatch": {
-        "engine": "opengoal",
-        "engineGame": "jakx"
-      },
-      "defaults": {
-        "fps": 30,
-        "profile": "balanced"
       }
     },
     {
@@ -222,7 +184,7 @@
           "source": "OpenRAC games/rac1"
         }
       ],
-      "status": "Giocabile da OpenRAC, con build Android ufficiale e renderer Vulkan che usa il tuo Turnip.",
+      "status": "OpenRAC: giocabile dall'inizio alla fine, build Android ufficiale, renderer Vulkan con il tuo driver Turnip.",
       "boost": [
         "✓ Mod companion Bolt: bulloni, bulloni d'oro, pianeta",
         "✓ Driver Turnip per gioco con ritorno automatico",
@@ -258,7 +220,7 @@
           "source": "OpenRAC games/rac2"
         }
       ],
-      "status": "Giocabile da OpenRAC da tutti e tre i dischi. Una parte di codice ancora in assembly viene compilata sul Thor al primo setup.",
+      "status": "OpenRAC: giocabile da tutti e tre i dischi (USA v1.01, USA Greatest Hits, Europa), build Android ufficiale.",
       "boost": [
         "✓ Mod companion Bolt: bulloni, pianeta",
         "→ Compilazione asm on-device solo sotto carica"
@@ -273,9 +235,8 @@
       "series": "rac",
       "title": "Ratchet & Clank: Up Your Arsenal",
       "year": 2004,
-      "tier": "B",
-      "engine": "openrac",
-      "engineGame": "rac3",
+      "tier": "soon",
+      "engine": "pending",
       "companion": "rac3",
       "serials": [
         {
@@ -293,20 +254,24 @@
           "source": "OpenRAC games/rac3"
         }
       ],
-      "status": "Decompilazione in corso in OpenRAC; esiste anche un port AOT separato (sneid1/ratchet3-pc-remaster). Bolt lo abilita appena OpenRAC pubblica la build Android, altrimenti ARMSX2.",
-      "fallback": "armsx2",
+      "status": "OpenRAC ci sta lavorando: oggi Up Your Arsenal non ha ancora un port nativo giocabile, nemmeno su PC. Entra in Bolt con un aggiornamento appena OpenRAC lo rende giocabile.",
       "defaults": {
         "fps": 30,
         "profile": "balanced"
-      }
+      },
+      "nativeWatch": {
+        "engine": "openrac",
+        "engineGame": "rac3"
+      },
+      "boost": []
     },
     {
       "id": "rac4",
       "series": "rac",
       "title": "Ratchet: Deadlocked",
       "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
+      "tier": "soon",
+      "engine": "pending",
       "companion": null,
       "serials": [
         {
@@ -322,7 +287,7 @@
           "source": "OpenRAC games/rac4"
         }
       ],
-      "status": "Decompilazione in corso in OpenRAC (rac4-decomp). Nel frattempo ARMSX2.",
+      "status": "OpenRAC ci sta lavorando: oggi Deadlocked non ha ancora un port nativo giocabile, nemmeno su PC. Entra in Bolt con un aggiornamento appena OpenRAC lo rende giocabile.",
       "nativeWatch": {
         "engine": "openrac",
         "engineGame": "rac4"
@@ -330,15 +295,16 @@
       "defaults": {
         "fps": 30,
         "profile": "balanced"
-      }
+      },
+      "boost": []
     },
     {
       "id": "rac5",
       "series": "rac",
       "title": "Ratchet & Clank: Size Matters (PS2)",
       "year": 2008,
-      "tier": "C",
-      "engine": "armsx2",
+      "tier": "soon",
+      "engine": "pending",
       "companion": null,
       "serials": [
         {
@@ -348,7 +314,7 @@
           "source": "OpenRAC games/rac5 (rac5-sm-decomp)"
         }
       ],
-      "status": "Versione PS2 del gioco PSP. Decompilazione avviata in OpenRAC.",
+      "status": "OpenRAC ci sta lavorando: oggi Size Matters non ha ancora un port nativo giocabile, nemmeno su PC. Entra in Bolt con un aggiornamento appena OpenRAC lo rende giocabile.",
       "nativeWatch": {
         "engine": "openrac",
         "engineGame": "rac5"
@@ -356,18 +322,19 @@
       "defaults": {
         "fps": 30,
         "profile": "eco"
-      }
+      },
+      "boost": []
     },
     {
       "id": "rac6",
       "series": "rac",
       "title": "Secret Agent Clank (PS2)",
       "year": 2009,
-      "tier": "C",
-      "engine": "armsx2",
+      "tier": "soon",
+      "engine": "pending",
       "companion": null,
       "serials": [],
-      "status": "Versione PS2 del gioco PSP, nei piani di OpenRAC. Seriale da associare a mano al primo import.",
+      "status": "OpenRAC ci sta lavorando: oggi Secret Agent Clank non ha ancora un port nativo giocabile, nemmeno su PC. Entra in Bolt con un aggiornamento appena OpenRAC lo rende giocabile.",
       "nativeWatch": {
         "engine": "openrac",
         "engineGame": "rac6"
@@ -375,14 +342,15 @@
       "defaults": {
         "fps": 30,
         "profile": "eco"
-      }
+      },
+      "boost": []
     },
     {
       "id": "sly1",
       "series": "sly",
       "title": "Sly Cooper and the Thievius Raccoonus",
       "year": 2002,
-      "tier": "A-",
+      "tier": "A",
       "engine": "safehouse",
       "engineGame": "sly1",
       "companion": "sly1",
@@ -400,9 +368,9 @@
           "source": "sly1 decompilation (SCES_509.17)"
         }
       ],
-      "status": "Port nativo SafeHouse (beta), già girato su Switch (ARM64): il passaggio ad Android è corto.",
+      "status": "SafeHouse (su ProjectCane): giocabile. Integrato in Bolt: prepari il disco, Bolt lo installa con l'installer di SafeHouse e lo avvia al suo interno. Integrazione nuova: da provare sul Thor.",
       "boost": [
-        "→ Build ARM64 dal ramo Switch di SafeHouse",
+        "→ Integrazione SafeHouse in Bolt (installazione e avvio dall'app)",
         "→ Companion bottiglie indizio (dopo mappatura memoria)"
       ],
       "defaults": {
@@ -415,14 +383,14 @@
       "series": "sly",
       "title": "Sly 2: Band of Thieves",
       "year": 2004,
-      "tier": "A-",
+      "tier": "A",
       "engine": "safehouse",
       "engineGame": "sly2",
       "companion": "sly2",
       "serials": [],
-      "status": "SafeHouse: giocabile dall'inizio alla fine su PC e Switch. Seriale da associare al primo import.",
+      "status": "SafeHouse: port nativo giocabile dall'inizio alla fine (dichiarato da SafeHouse). Integrato in Bolt come Sly 1. Integrazione nuova: da provare sul Thor.",
       "boost": [
-        "→ Build ARM64 dal ramo Switch di SafeHouse"
+        "→ Integrazione SafeHouse in Bolt (installazione e avvio dall'app)"
       ],
       "defaults": {
         "fps": 60,
@@ -434,19 +402,19 @@
       "series": "sly",
       "title": "Sly 3: Honor Among Thieves",
       "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
+      "tier": "B",
+      "engine": "safehouse",
       "companion": null,
       "serials": [],
-      "status": "SafeHouse lo prevede ma non è ancora uscito. Nel frattempo ARMSX2.",
-      "nativeWatch": {
-        "engine": "safehouse",
-        "engineGame": "sly3"
-      },
+      "status": "SafeHouse: nativo ma ancora presto. Per SafeHouse non è completamente giocabile: viene portato episodio per episodio, con possibili crash e parti mancanti.",
       "defaults": {
         "fps": 30,
         "profile": "balanced"
-      }
+      },
+      "engineGame": "sly3",
+      "boost": [
+        "→ Si aggiorna con SafeHouse episodio dopo episodio"
+      ]
     },
     {
       "id": "twinsanity",
@@ -466,7 +434,7 @@
         }
       ],
       "why": "Hai portato Crash 4: questo è il Crash PS2 più folle, e ha già un port Android nativo.",
-      "status": "TwinPocket: port nativo Android ARM64 (decompilazione twinsanity-reversed + NativeEE).",
+      "status": "TwinPocket: port nativo Android ARM64. Secondo l'autore, 60 fps stabili a risoluzione 3x sul Retroid Pocket 6, che ha lo stesso chip del Thor. Integrato in Bolt.",
       "defaults": {
         "fps": 60,
         "profile": "balanced"
@@ -477,177 +445,55 @@
       "series": "picks",
       "title": "ICO",
       "year": 2001,
-      "tier": "A",
-      "engine": "icopc",
-      "engineGame": "ico",
+      "tier": "soon",
+      "engine": "pending",
       "companion": null,
       "serials": [],
       "why": "Puzzle ambientali e atmosfera: lo stesso spirito del gioco stile Viewfinder che stai costruendo.",
-      "status": "ico-pc: port della decompilazione con build Android supportata.",
+      "status": "ico-pc ha già una build Android: l'integrazione in Bolt è uno dei prossimi passi.",
       "defaults": {
         "fps": 60,
         "profile": "eco"
-      }
+      },
+      "nativeWatch": {
+        "engine": "icopc",
+        "engineGame": "ico"
+      },
+      "boost": []
     },
     {
       "id": "sotc",
       "series": "picks",
       "title": "Shadow of the Colossus",
       "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
+      "tier": "soon",
+      "engine": "pending",
       "companion": null,
       "serials": [],
       "why": "Il seguito spirituale di ICO. Su emulazione era pesante: i port nativi Android sono la svolta.",
-      "status": "Esiste un port Android (Celosia + PS2Recomp) che prepara il gioco sul telefono: va integrato come motore esterno. Finché non lo è, ARMSX2.",
+      "status": "Esiste un port Android per ricompilazione statica: va verificato e integrato in Bolt.",
       "defaults": {
         "fps": 30,
         "profile": "balanced"
-      }
+      },
+      "boost": []
     },
     {
       "id": "godhand",
       "series": "picks",
       "title": "God Hand",
       "year": 2006,
-      "tier": "C",
-      "engine": "armsx2",
+      "tier": "soon",
+      "engine": "pending",
       "companion": null,
       "serials": [],
       "why": "Non è il tuo genere solito, ma è un picchiaduro folle e ha un port ARM64 con VU1 su NEON.",
-      "status": "Esiste un port Android via ricompilazione statica (godhand-recomp e fork): va integrato come motore esterno. Finché non lo è, ARMSX2.",
+      "status": "Esiste un port per ricompilazione statica (godhand-recomp): va verificato e integrato in Bolt.",
       "defaults": {
         "fps": 60,
         "profile": "balanced"
-      }
-    },
-    {
-      "id": "kh1",
-      "series": "picks",
-      "title": "Kingdom Hearts",
-      "year": 2002,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Platform-action con collezionabili ovunque. Decompilazione in corso (ethteck/kh1).",
-      "status": "ARMSX2 finché la decompilazione non diventa un port.",
-      "defaults": {
-        "fps": 30,
-        "profile": "balanced"
-      }
-    },
-    {
-      "id": "kh2",
-      "series": "picks",
-      "title": "Kingdom Hearts II",
-      "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Il seguito, più veloce e spettacolare.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 30,
-        "profile": "balanced"
-      }
-    },
-    {
-      "id": "cnk",
-      "series": "picks",
-      "title": "Crash Nitro Kart",
-      "year": 2003,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Hai portato CTR Nitro-Fueled: qui ci sono le piste originali di Nitro Kart.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 30,
-        "profile": "eco"
-      }
-    },
-    {
-      "id": "cttr",
-      "series": "picks",
-      "title": "Crash Tag Team Racing",
-      "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Kart più platform, con collezionabili: incrocio perfetto dei tuoi gusti.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 30,
-        "profile": "eco"
-      }
-    },
-    {
-      "id": "ape2",
-      "series": "picks",
-      "title": "Ape Escape 2",
-      "year": 2002,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Collectathon puro: catturare scimmie è il gemello di raccogliere orb e bulloni.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 60,
-        "profile": "eco"
-      }
-    },
-    {
-      "id": "ape3",
-      "series": "picks",
-      "title": "Ape Escape 3",
-      "year": 2005,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Il più rifinito della serie.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 60,
-        "profile": "eco"
-      }
-    },
-    {
-      "id": "klonoa2",
-      "series": "picks",
-      "title": "Klonoa 2: Lunatea's Veil",
-      "year": 2001,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Platform 2.5D di classe, leggerissimo: ideale per sessioni brevi sul Thor.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 60,
-        "profile": "eco"
-      }
-    },
-    {
-      "id": "rayman3",
-      "series": "picks",
-      "title": "Rayman 3: Hoodlum Havoc",
-      "year": 2003,
-      "tier": "C",
-      "engine": "armsx2",
-      "companion": null,
-      "serials": [],
-      "why": "Platform 3D comico, con lo stesso ritmo di Jak e Ratchet.",
-      "status": "ARMSX2.",
-      "defaults": {
-        "fps": 60,
-        "profile": "eco"
-      }
+      },
+      "boost": []
     }
   ]
 }
