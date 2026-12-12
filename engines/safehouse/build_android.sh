@@ -34,7 +34,7 @@ install="$deps/arm64-v8a/install"
 cmake -S "$compat" -B "$work/sdl2compat.build" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DCMAKE_BUILD_TYPE=Release \
-  -DSDL3_INCLUDE_DIRS="$ext/SDL/include" -DSDL2COMPAT_TESTS=OFF -DSDL2COMPAT_INSTALL=OFF
+  -DSDL3_INCLUDE_DIRS="$ext/SDL/include" -DSDL2COMPAT_TESTS=OFF -DSDL2COMPAT_INSTALL=OFF -DSDL2COMPAT_X11=OFF
 cmake --build "$work/sdl2compat.build" --target SDL2
 compat_so="$(find "$work/sdl2compat.build" -maxdepth 2 -name 'libSDL2.so' -print -quit)"
 test -n "$compat_so"

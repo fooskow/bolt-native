@@ -26,7 +26,7 @@ cmake -S "$compat" -B "$deps/sdl2compat.build" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$deps/sdl2" \
-  -DSDL3_INCLUDE_DIRS="$ext/SDL/include" -DSDL2COMPAT_TESTS=OFF
+  -DSDL3_INCLUDE_DIRS="$ext/SDL/include" -DSDL2COMPAT_TESTS=OFF -DSDL2COMPAT_X11=OFF
 cmake --build "$deps/sdl2compat.build"
 cmake --install "$deps/sdl2compat.build"
 test -f "$deps/sdl2/lib/libSDL2.so"
