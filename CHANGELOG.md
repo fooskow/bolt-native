@@ -9,6 +9,8 @@ commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 ### Novità
 - Cartella dei dischi: scegli la cartella con le ISO e Bolt riconosce da solo i giochi che può portare, senza copiarli
 - Copertine dei giochi nella libreria e nella pagina del gioco
+- Collegamenti ai singoli giochi: "Crea collegamento" li mette sulla home o nel frontend con la copertina, e il link boltnative://play/<gioco> li avvia da Cocoon, ES-DE e simili
+- Jak II e Jak 3 su un secondo motore OpenGOAL (port Switch + OpenGL ES), sperimentali
 - Barra di avanzamento del porting: passo in corso e percentuale totale, anche nella libreria
 - Sly: l'installazione con SafeHouse ora gira dietro Bolt, che torna sulla pagina del gioco e mostra fase e percentuale
 - Sly Cooper 1, 2 e 3 integrati in Bolt con SafeHouse: importi il disco, Bolt lo installa e lo avvia, tutto dentro l'app (Sly 3 è ancora incompleto lato SafeHouse)

@@ -279,6 +279,19 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                     Ps2Button("Reinstalla", { SetupWorker.enqueue(ctx, gameId) }, accent = Ps2.Dim)
                 }
                 Ps2Button("Log", { showLog = !showLog }, accent = Ps2.Dim)
+                // As in Peanuts Native: start this game straight from the home screen or a frontend.
+                Ps2Button("Crea collegamento", {
+                    message = if (dev.boltnative.game.ShortcutActivity.pin(ctx, game))
+                        "Collegamento richiesto: confermalo sulla schermata home o nel frontend."
+                    else "Questo launcher non accetta collegamenti: usa «Copia link per il frontend»."
+                }, accent = Ps2.Dim)
+                Ps2Button("Copia link per il frontend", {
+                    val clip = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    val link = dev.boltnative.game.ShortcutActivity.uriFor(game).toString()
+                    clip?.setPrimaryClip(android.content.ClipData.newPlainText("Bolt Native", link))
+                    message = "Copiato: $link — nel frontend usa un'azione \"apri link\" o il comando: " +
+                        dev.boltnative.game.ShortcutActivity.amCommand(ctx, game)
+                }, accent = Ps2.Dim)
             }
         }
         if (inst?.state == InstallState.QUEUED && Bolt.settings.buildOnlyWhileCharging) {

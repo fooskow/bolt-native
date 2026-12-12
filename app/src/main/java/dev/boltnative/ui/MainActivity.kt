@@ -49,7 +49,19 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         enableEdgeToEdge()
+        intent?.getStringExtra(EXTRA_OPEN_GAME)?.let { pendingGame.value = it }
         setContent { BoltTheme { BoltApp() } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_GAME)?.let { pendingGame.value = it }
+    }
+
+    companion object {
+        /** Opens a game's page (a shortcut whose game is not ready yet). */
+        const val EXTRA_OPEN_GAME = "open_game"
+        val pendingGame = androidx.compose.runtime.mutableStateOf<String?>(null)
     }
 
     override fun onResume() {
@@ -108,6 +120,10 @@ private fun BoltApp() {
             Box(Modifier.fillMaxSize()) {
                 Ps2Background()
                 val nav = rememberNavController()
+                val open by MainActivity.pendingGame
+                androidx.compose.runtime.LaunchedEffect(open) {
+                    open?.let { nav.navigate("game/$it"); MainActivity.pendingGame.value = null }
+                }
                 NavHost(nav, startDestination = "library") {
                     composable("library") {
                         LibraryScreen(
