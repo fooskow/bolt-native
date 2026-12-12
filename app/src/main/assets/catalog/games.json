@@ -54,7 +54,7 @@
           "source": "OpenGOAL decompiler configs"
         }
       ],
-      "status": "OpenGOAL: completo dall'inizio alla fine su PC. Su Android è il primo port di Bolt (renderer OpenGL ES di Ottsel, compilatore GOAL ARM64): sperimentale finché non è provato sul Thor.",
+      "status": "OpenGOAL con il runtime ARM64 di Ottsel e il renderer OpenGL ES: prima build Android riuscita, da provare sul Thor (l'installazione compila il codice del gioco sul dispositivo: serve tempo e carica).",
       "boost": [
         "✓ Fix ARM64 del compilatore GOAL (dal port Switch)",
         "✓ Telemetria companion: celle, orb, scout fly",
@@ -70,9 +70,8 @@
       "series": "jak",
       "title": "Jak II",
       "year": 2003,
-      "tier": "B",
-      "engine": "opengoal",
-      "engineGame": "jak2",
+      "tier": "soon",
+      "engine": "pending",
       "companion": "jak2",
       "serials": [
         {
@@ -100,16 +99,15 @@
           "source": "OpenGOAL jak2_config.jsonc"
         }
       ],
-      "status": "OpenGOAL: completo dall'inizio alla fine su PC. Su Android usa lo stesso port di Jak 1 più le correzioni ARM64 del port Switch: sperimentale finché non è provato sul Thor.",
-      "boost": [
-        "✓ Fix ARM64 del compilatore GOAL (dal port Switch)",
-        "→ Prefetch delle aree e texture compresse (FIX 74/76 Switch)",
-        "→ Log GOAL per-frame silenziati (FIX 78 Switch)",
-        "→ Telemetria companion"
-      ],
+      "status": "OpenGOAL lo porta completo su PC. Su Android il runtime ARM64 che Bolt usa oggi (quello di Ottsel) copre solo Jak 1: per questo gioco serve il lavoro ARM64 del port Switch, che sto integrando. Arriva con un aggiornamento.",
+      "boost": [],
       "defaults": {
         "fps": 30,
         "profile": "balanced"
+      },
+      "nativeWatch": {
+        "engine": "opengoal",
+        "engineGame": "jak2"
       }
     },
     {
@@ -117,9 +115,8 @@
       "series": "jak",
       "title": "Jak 3",
       "year": 2004,
-      "tier": "B",
-      "engine": "opengoal",
-      "engineGame": "jak3",
+      "tier": "soon",
+      "engine": "pending",
       "companion": "jak3",
       "serials": [
         {
@@ -141,15 +138,15 @@
           "source": "OpenGOAL jak3_config.jsonc"
         }
       ],
-      "status": "OpenGOAL: completo su PC (uscito per ultimo). Su Android come Jak 2: sperimentale finché non è provato sul Thor.",
-      "boost": [
-        "✓ Fix ARM64 del compilatore GOAL (dal port Switch)",
-        "→ Patch prestazioni del port Switch",
-        "→ Telemetria companion"
-      ],
+      "status": "OpenGOAL lo porta completo su PC. Su Android il runtime ARM64 che Bolt usa oggi (quello di Ottsel) copre solo Jak 1: per questo gioco serve il lavoro ARM64 del port Switch, che sto integrando. Arriva con un aggiornamento.",
+      "boost": [],
       "defaults": {
         "fps": 30,
         "profile": "eco"
+      },
+      "nativeWatch": {
+        "engine": "opengoal",
+        "engineGame": "jak3"
       }
     },
     {

@@ -20,6 +20,7 @@ commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 - Ratchet & Clank: download dei componenti più robusto (mirror e cache), niente più build saltate per errori 429
 - Jak and Daxter: il motore OpenGOAL ora usa un contesto OpenGL ES 3.2 nativo di Android invece del percorso iOS/Metal di Ottsel
 - Jak and Daxter: shader convertiti in GLSL ES e verificati durante la build
+- Jak and Daxter 1: prima build Android completa (runtime ARM64 di Ottsel). Jak II e Jak 3 arrivano con il lavoro ARM64 del port Switch
 
 ## 0.1.8
 
