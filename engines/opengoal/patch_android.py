@@ -12,6 +12,7 @@ an already patched tree changes nothing.
 usage: patch_android.py <opengoal-tree>
 """
 import pathlib
+import re
 import sys
 
 MARK = "BOLT_ANDROID"
@@ -96,6 +97,40 @@ def main():
     edit(root / "third-party/cmake/modules/SDLOptions.cmake", [
         ('if(STATICALLY_LINK)\n    message(STATUS "Statically Linking SDL")',
          'if(STATICALLY_LINK AND NOT ANDROID)\n    message(STATUS "Statically Linking SDL")'),
+    ])
+
+    # The runtime's ARM64 assembly is written for Apple's assembler (Mach-O: ';' comments,
+    # sym@PAGE / sym@PAGEOFF, .zerofill). Android needs ELF: translate it into a sibling file and
+    # build that one. The bridge's diagnostic counters stay hidden in the library (adrp/:lo12:
+    # against a preemptible symbol is not allowed in a shared object).
+    mach = root / "game/kernel/asm_funcs_arm64.s"
+    lines = []
+    for line in mach.read_text().splitlines():
+        code, sep, comment = line.partition(";")
+        m = re.match(r"\s*\.zerofill\s+__DATA,__bss,(\w+),(\d+),(\d+)", code)
+        if m:
+            name, size, align = m.groups()
+            lines += [".bss", f".balign {1 << int(align)}", f".hidden {name}", f".type {name}, %object",
+                      f".size {name}, {size}", f"{name}:", f"  .zero {size}", ".text"]
+            continue
+        code = re.sub(r"(\w+)@PAGEOFF", r":lo12:\1", code)
+        code = re.sub(r"(\w+)@PAGE\b", r"\1", code)
+        lines.append(code + (("//" + comment) if sep else ""))
+    lines.append('.section .note.GNU-stack,"",%progbits')
+    (root / "game/kernel/asm_funcs_arm64_elf.s").write_text("\n".join(lines) + "\n")
+
+    # ARM64 detection: Android's processor name is "aarch64" (the top CMakeLists already knows it);
+    # on Android build the ELF assembly, without Apple's -arch flag.
+    edit(root / "game/CMakeLists.txt", [
+        ('if(CMAKE_SYSTEM_PROCESSOR MATCHES "[Aa][Rr][Mm]64")\n    set(ARM64_ARCH TRUE)',
+         'if(CMAKE_SYSTEM_PROCESSOR MATCHES "[Aa][Rr][Mm]64|aarch64")\n    set(ARM64_ARCH TRUE)'),
+        ('    set_source_files_properties(${OG_ASM_FUNCS_FILE} PROPERTIES COMPILE_FLAGS "-arch arm64 -g")\n',
+         '    if(ANDROID)\n'
+         '        set(OG_ASM_FUNCS_FILE kernel/asm_funcs_arm64_elf.s)\n'
+         '        set_source_files_properties(${OG_ASM_FUNCS_FILE} PROPERTIES COMPILE_FLAGS "-g")\n'
+         '    else()\n'
+         '        set_source_files_properties(${OG_ASM_FUNCS_FILE} PROPERTIES COMPILE_FLAGS "-arch arm64 -g")\n'
+         '    endif()\n'),
     ])
 
     glue = root / "game/bolt_android_glue.cpp"
