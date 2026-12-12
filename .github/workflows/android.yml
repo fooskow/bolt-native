@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      # Before any third-party checkout: it validates every gradle-wrapper.jar in the tree.
+      - uses: gradle/actions/setup-gradle@v4
       - name: Disc reader + telemetry (C/C++)
         run: tests/host/run.sh
       - uses: actions/setup-java@v5
@@ -39,7 +41,6 @@ jobs:
           "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" > /dev/null
       - name: Pinned sources (OpenRAC actions.json; OpenGOAL proves Bolt's hooks still apply)
         run: python3 scripts/fetch_engines.py SDL libadrenotools libchdr openrac opengoal
-      - uses: gradle/actions/setup-gradle@v4
       - name: Kotlin unit tests (catalog, engines, OpenRAC actions, drivers, thermal policy, telemetry ABI, updates)
         run: |
           for i in 1 2 3; do ./gradlew --no-daemon :app:testDebugUnitTest && exit 0; echo "retry $i"; sleep $((i * 60)); done; exit 1
@@ -53,6 +54,7 @@ jobs:
       HAS_SIGNING_KEY: ${{ secrets.BOLT_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v5
+      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - name: NDK and CMake (runner's preinstalled SDK)
@@ -91,7 +93,6 @@ jobs:
           keyAlias=${{ secrets.BOLT_KEY_ALIAS }}
           keyPassword=${{ secrets.BOLT_KEY_PASSWORD }}
           EOF
-      - uses: gradle/actions/setup-gradle@v4
       - name: Build APK
         run: |
           # Maven Central can answer 429 under load: retry with backoff.
