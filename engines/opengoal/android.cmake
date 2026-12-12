@@ -7,7 +7,7 @@
 #  * gk as a shared library (libbolt-og-gk.so) whose main is SDL_main, loaded by EngineActivity;
 #  * the extractor (decompiler + GOAL compiler) as a PIE executable shipped as
 #    libbolt-og-extractor.so and run from the native library folder at setup;
-#  * SDL3 shared (STATICALLY_LINK OFF) from Bolt's pinned SDL, swapped in by build_android.sh.
+#  * SDL3 shared (the rest static) from Bolt's pinned SDL, swapped in by build_android.sh.
 #
 # The per-target work runs deferred, after OpenGOAL's own CMakeLists defined its targets.
 
@@ -24,8 +24,24 @@ set(BOLT_ANDROID_CMAKE_DONE TRUE)
 # The finalizer links to OpenGOAL's `runtime` target, defined in game/: allowed with CMP0079.
 cmake_policy(SET CMP0079 NEW)
 
-set(STATICALLY_LINK OFF CACHE BOOL "" FORCE)
-add_compile_definitions(OTTSEL_GLES BOLT_ANDROID)
+# Everything static except SDL3 (patch_android.py keeps SDL shared on Android): gk is one .so and
+# the extractor one executable, sharing Bolt's single libSDL3.so with SDLActivity.
+set(STATICALLY_LINK ON CACHE BOOL "" FORCE)
+# MAP_32BIT is x86-64 only; OpenGOAL only uses it on a path disabled by EE_MEM_LOW_MAP.
+add_compile_definitions(OTTSEL_GLES BOLT_ANDROID MAP_32BIT=0)
+# Every ARMv8.2 core (the Thor's included) has the CRC32 instructions common/util/crc32.h uses.
+add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:-march=armv8.2-a+crc>")
+# Bionic has pthread and rt inside libc: empty stand-ins satisfy OpenGOAL's "-lpthread"/"-lrt".
+set(bolt_stub_dir "${CMAKE_BINARY_DIR}/bolt-stub-libs")
+file(MAKE_DIRECTORY "${bolt_stub_dir}")
+foreach(lib pthread rt)
+  file(WRITE "${bolt_stub_dir}/lib${lib}.a" "!<arch>\n")
+endforeach()
+add_link_options("-L${bolt_stub_dir}")
+# The renderer, imgui's ES3 backend and SDL's EGL code call GLES/EGL directly.
+if(ANDROID)
+  link_libraries(GLESv3 EGL android log)
+endif()
 # Recent NDK libc++ no longer leaks <cstdlib>/<cstring>/... through other headers;
 # bundled third-party code (fmt, etc.) relied on that. Force them in for C++ only.
 add_compile_options(
@@ -36,6 +52,9 @@ add_compile_options(
 
 function(bolt_android_finalize)
   # Force-include the GLES compatibility header in the renderer sources only, as Ottsel does.
+  # Ottsel's ES shims and Bolt's Android stand-ins for Ottsel's iOS shell functions.
+  target_sources(runtime PRIVATE "${CMAKE_SOURCE_DIR}/game/graphics/ottsel_gles.cpp"
+                                 "${CMAKE_SOURCE_DIR}/game/bolt_android_glue.cpp")
   get_target_property(rt_sources runtime SOURCES)
   get_target_property(rt_dir runtime SOURCE_DIR)
   set(gles_compat "${CMAKE_SOURCE_DIR}/game/graphics/ottsel_gles_compat.h")
@@ -49,9 +68,6 @@ function(bolt_android_finalize)
         PROPERTIES COMPILE_OPTIONS "-include;${gles_compat}")
     endif()
   endforeach()
-  if(ANDROID)
-    target_link_libraries(runtime GLESv3 EGL android log)
-  endif()
 
   # libbolt-og-gk.so: OpenGOAL's main as SDL_main for SDLActivity.
   add_library(bolt-og-gk SHARED "${CMAKE_SOURCE_DIR}/game/main.cpp")

@@ -43,6 +43,9 @@ PY
   cp -a "$ext/SDL" "$work/third-party/SDL"
   touch "$work/.bolt-ready"
 fi
+# Android adaptations (native GLES context, ARM64 stubs, static link with shared SDL). Idempotent,
+# so it also brings an older cached tree up to date.
+python3 "$root/engines/opengoal/patch_android.py" "$work"
 
 # OpenGOAL vendors libcurl (update checks, Discord); Android has no system OpenSSL, and the game
 # needs no HTTPS, so curl is built without SSL.
@@ -68,7 +71,15 @@ cp -f "$(find "$build" -name extractor -type f -perm -u+x | head -1)" "$out/libb
 # (renderer shaders, fonts, custom assets). Unpacked by EngineInstaller into ${ENGINE_DIR}.
 assets="$root/engines-out/assets/engines"
 mkdir -p "$assets"
+# The renderer's shaders go in as GLSL ES 3.00, translated at build time with Ottsel's script
+# (glslang + SPIRV-Cross, every result validated as ES); gk reads them via BOLT_OG_SHADER_ROOT or
+# the project folder (game/bolt_android_glue.cpp).
+stage="$root/build/android/opengoal-shaders"
+rm -rf "$stage" && mkdir -p "$stage/game/graphics/opengl_renderer/shaders"
+python3 "$ext/ottsel/scripts/translate-gl-shaders.py" "$work/game/graphics/opengl_renderer/shaders" \
+  "$stage/game/graphics/opengl_renderer/shaders"
 ( cd "$work" && rm -f "$assets/opengoal-project.zip" && \
   zip -qr "$assets/opengoal-project.zip" goal_src decompiler/config custom_assets game/assets \
-      game/graphics/opengl_renderer/shaders -x "*.git*" )
+      -x "*.git*" )
+( cd "$stage" && zip -qr "$assets/opengoal-project.zip" game/graphics/opengl_renderer/shaders )
 echo "OpenGOAL: gk, extractor and project bundle ($(du -h "$assets/opengoal-project.zip" | cut -f1)) ready"

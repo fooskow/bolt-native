@@ -6,6 +6,13 @@ commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 
 ## Prossima versione
 
+### Motori
+- Ratchet & Clank: download dei componenti più robusto (mirror e cache), niente più build saltate per errori 429
+- Jak and Daxter: il motore OpenGOAL ora usa un contesto OpenGL ES 3.2 nativo di Android invece del percorso iOS/Metal di Ottsel
+- Jak and Daxter: shader convertiti in GLSL ES e verificati durante la build
+
+## 0.1.8
+
 ### Novità
 - Prima versione di Bolt Native: libreria in stile PS2 con Jak and Daxter, Ratchet & Clank, Sly Cooper e i giochi consigliati
 - Importazione dischi ISO, BIN/CUE, CSO e CHD con riconoscimento automatico del gioco

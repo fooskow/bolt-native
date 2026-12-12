@@ -17,6 +17,21 @@ mkdir -p "$out_libs" "$out_assets/mods"
 
 # OpenRAC builds every playable disc by default (rac1 pal/ntsc/pal1/jp, rac2 ntsc/pal/ntsc2).
 games="${OPENRAC_GAMES:-}"
+
+# Maven Central often answers python-urllib with 429. Pre-fetch Chaquopy's Python into the folder
+# build_android.py checks first (it verifies the SHA-256 itself), trying Google's mirror of Maven
+# Central before the origin, with curl's own backoff.
+dl="$openrac/build/android/downloads"; mkdir -p "$dl"
+pkg=$(python3 -c 'import re,sys; print(re.search(r"PYTHON_PACKAGE = \"([^\"]+)\"", open(sys.argv[1]).read())[1])' "$openrac/tools/build_android.py")
+for name in arm64-v8a stdlib; do
+  f="target-$pkg-$name.zip"; [ -s "$dl/$f" ] && continue
+  cache="${BOLT_DL_CACHE:-$HOME/.cache/bolt-downloads}"; mkdir -p "$cache"
+  [ -s "$cache/$f" ] && { cp "$cache/$f" "$dl/$f"; continue; }
+  for base in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do
+    curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors -A "bolt-native-ci" \
+      -o "$dl/$f.part" "$base/com/chaquo/python/target/$pkg/$f" && mv "$dl/$f.part" "$dl/$f" && cp "$dl/$f" "$cache/$f" && break
+  done
+done
 ( cd "$openrac" && python3 tools/build_android.py $games --no-apk --release )
 
 gen="$openrac/launcher/src-tauri/gen/android/app/src/main"

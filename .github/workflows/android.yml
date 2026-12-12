@@ -73,7 +73,7 @@ jobs:
       - name: Host tools for the engines
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build clang zip
+          sudo apt-get install -y -qq ninja-build clang zip glslang-tools spirv-cross
           rustup target add aarch64-linux-android
           corepack enable
       - name: Cache engine builds
@@ -83,6 +83,11 @@ jobs:
             external
             build/android
           key: engines-${{ hashFiles('engines/engines.lock.json', 'engines/**/*.sh', 'engines/**/*.cmake', 'engines/**/*.py') }}
+      - name: Cache third-party downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/bolt-downloads
+          key: bolt-downloads-v1
       - name: Fetch pinned sources
         run: python3 scripts/fetch_engines.py
       - name: Build engines
