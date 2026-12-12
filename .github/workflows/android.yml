@@ -26,14 +26,17 @@ jobs:
     name: Test (host)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Disc reader + telemetry (C/C++)
         run: tests/host/run.sh
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
-      - name: NDK (AGP configures CMake even for unit tests)
-        run: sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35"
+      - name: Android SDK packages (runner's preinstalled SDK; AGP configures CMake even for unit tests)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" > /dev/null
       - name: Pinned sources (OpenRAC actions.json; OpenGOAL proves Bolt's hooks still apply)
         run: python3 scripts/fetch_engines.py SDL libadrenotools libchdr openrac opengoal
       - name: Kotlin unit tests (catalog, engines, OpenRAC actions, drivers, thermal policy, telemetry ABI, updates)
@@ -47,13 +50,15 @@ jobs:
     env:
       HAS_SIGNING_KEY: ${{ secrets.BOLT_KEYSTORE_B64 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
-      - name: NDK and CMake
+      - name: NDK and CMake (runner's preinstalled SDK)
         run: |
-          sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Host tools for the engines
         run: |
@@ -62,7 +67,7 @@ jobs:
           rustup target add aarch64-linux-android
           corepack enable
       - name: Cache engine builds
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             external
@@ -90,7 +95,7 @@ jobs:
         run: |
           mkdir -p dist
           cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" "dist/bolt-native-$BOLT_VERSION_NAME.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: bolt-native-apk
           path: |
@@ -114,10 +119,10 @@ jobs:
         if: env.HAS_SIGNING_KEY != 'true'
         run: |
           echo "::warning::Nessuna chiave di firma nei secrets - niente release (un APK firmato con chiavi diverse non si installa sopra quello precedente)."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: env.HAS_SIGNING_KEY == 'true'
         with: { fetch-depth: 200 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         if: env.HAS_SIGNING_KEY == 'true'
         with: { name: bolt-native-apk, path: artifact }
       - name: Publish release with update.json and changelog
