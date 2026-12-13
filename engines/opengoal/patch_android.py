@@ -181,6 +181,33 @@ static inline void sys_icache_invalidate(void* start, size_t len) {
 #endif
 ''')
 
+    # Ottsel's extractor always compiles GOAL for x86 (Ottsel compiles ARM64 with a separate goalc
+    # run on the Mac) and has no --instruction-set option, so CLI11 rejected Bolt's command line
+    # with ExtrasError (exit 109). Give it the same option the Switch tree has, defaulting to ARM64
+    # on ARM64, so the whole setup stays one on-device step.
+    ext = root / "decompiler/extractor/main.cpp"
+    edit(ext, [
+        ("ExtractorErrorCode compile(const fs::path& iso_data_path, const std::string& data_subfolder) {",
+         "ExtractorErrorCode compile(const fs::path& iso_data_path, const std::string& data_subfolder,\n"
+         "                           emitter::InstructionSet bolt_isa) {"),
+        ("  Compiler compiler(game_name_to_version(version_info.game_name), emitter::InstructionSet::X86);",
+         "  Compiler compiler(game_name_to_version(version_info.game_name), bolt_isa);"),
+        ('  app.add_flag("-f,--folder", flag_folder, "Take ISO input from a folder");\n',
+         '  app.add_flag("-f,--folder", flag_folder, "Take ISO input from a folder");\n'
+         '#if defined(__aarch64__)\n'
+         '  std::string bolt_isa_name = "arm64";\n'
+         '#else\n'
+         '  std::string bolt_isa_name = "x86";\n'
+         '#endif\n'
+         '  app.add_option("--instruction-set", bolt_isa_name, "x86 or arm64 GOAL code generation");\n'),
+        ("    const auto status_code = compile(iso_data_path, data_subfolder);",
+         "    const auto bolt_isa = (bolt_isa_name == \"x86\" || bolt_isa_name == \"x86_64\")\n"
+         "                              ? emitter::InstructionSet::X86\n"
+         "                              : emitter::InstructionSet::ARM64;\n"
+         "    lg::info(\"compiling GOAL for {}\", bolt_isa == emitter::InstructionSet::X86 ? \"x86\" : \"arm64\");\n"
+         "    const auto status_code = compile(iso_data_path, data_subfolder, bolt_isa);"),
+    ])
+
     glue = root / "game/bolt_android_glue.cpp"
     glue.write_text('''// Bolt Native: Android counterparts of Ottsel's iOS shell functions.
 #include <cstdlib>

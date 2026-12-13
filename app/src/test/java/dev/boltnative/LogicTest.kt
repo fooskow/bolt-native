@@ -336,4 +336,14 @@ class LogicTest {
         assertTrue(sly.contains("Frame Rate Limit = 120") && sly.contains("[Audio]") && sly.contains("Aspect Ratio = 16:9"))
         assertTrue(es.safeHouse("", o30).contains("[Display]\nFrame Rate Limit = 30"))
     }
+
+    @Test
+    fun palSlyDiscsAreRecognized() {
+        assertEquals("sly2", catalog.match("SCES_525.29")?.game?.id)
+        assertEquals("sly2", catalog.match("SCUS-97316")?.game?.id)
+        assertEquals("sly3", catalog.match("SCUS_974.64")?.game?.id)
+        // Sly 3's European disc: recognized, with the honest reason it cannot be ported yet.
+        assertNull(catalog.match("SCES-53409"))
+        assertNotNull(catalog.unsupportedReason("SCES_534.09"))
+    }
 }

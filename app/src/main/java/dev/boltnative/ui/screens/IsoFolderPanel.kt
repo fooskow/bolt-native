@@ -79,7 +79,15 @@ fun IsoFolderPanel(hasGames: Boolean) {
                 is FolderScanner.Result.Ok -> {
                     withContext(Dispatchers.IO) { scanner.addAll(result.found) }
                     val portable = result.found.count { it.game != null && it.game.tier != dev.boltnative.catalog.Tier.SOON }
-                    summary = if (portable == 0) "Nessun gioco portabile in questa cartella" else null
+                    // Discs Bolt recognizes but cannot port (e.g. a region the engine lacks): say why.
+                    val notPortable = result.found.filter { it.game == null }
+                        .mapNotNull { dev.boltnative.Bolt.catalog.unsupportedReason(it.serial) }
+                        .distinct()
+                        .joinToString("\n") { "${it.title}: ${it.reason}" }
+                    summary = listOfNotNull(
+                        if (portable == 0) "Nessun gioco portabile in questa cartella" else null,
+                        notPortable.ifEmpty { null },
+                    ).joinToString("\n").ifEmpty { null }
                     unknown = emptyList()
                 }
                 is FolderScanner.Result.NeedsAccess -> summary = result.reason

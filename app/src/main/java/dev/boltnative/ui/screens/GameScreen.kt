@@ -82,6 +82,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var unknown by remember { mutableStateOf<DiscImporter.Result.Unknown?>(null) }
     var showLog by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -123,7 +124,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
             val p = withContext(Dispatchers.IO) { runCatching { dev.boltnative.engine.HostedProgress.parse(file.readText()) }.getOrNull() }
             hostedProgress = p
             if (p?.done == true) {
-                HostedInstalls.running.remove(gameId)
+                HostedInstalls.end(gameId)
                 p.error?.let { message = "Installazione non riuscita: $it" }
                 resumes++
                 break
@@ -200,6 +201,23 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                 )
             }
         }
+        // As in Peanuts Native: black out both screens while the port runs; it keeps going.
+        val porting = installing || (inst != null && (inst.state == InstallState.SETTING_UP || inst.state == InstallState.QUEUED))
+        if (porting) {
+            Spacer(Modifier.height(10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Ps2Button("Spegni schermi", { dev.boltnative.power.ScreensOffActivity.start(ctx) }, accent = accent)
+                if (!dev.boltnative.power.KeepAwake.isExempt(ctx)) {
+                    Ps2Button("Non sospendere Bolt", { dev.boltnative.power.KeepAwake.requestExemption(ctx) }, accent = Ps2.Dim)
+                }
+            }
+            Text(
+                "Il porting continua anche a schermi spenti, sia con questo tasto (doppio tocco o un tasto qualsiasi per riaccendere; " +
+                    "si riaccendono da soli a fine porting) sia col tasto di accensione." +
+                    (if (!dev.boltnative.power.KeepAwake.isExempt(ctx)) " Per sicurezza togli Bolt dall'ottimizzazione batteria." else ""),
+                style = MaterialTheme.typography.labelSmall, color = Ps2.Dim, modifier = Modifier.padding(top = 6.dp),
+            )
+        }
         importProgress?.let {
             Spacer(Modifier.height(12.dp))
             Text("Copia del disco…", style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
@@ -220,7 +238,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                             if (install) {
                                 // The installer keeps running behind Bolt (SafeHouse does not pause its launcher):
                                 // come back to this page and show its progress instead of a dark screen.
-                                HostedInstalls.running[gameId] = System.currentTimeMillis()
+                                HostedInstalls.begin(ctx, gameId)
                                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                                     ctx.startActivity(
                                         android.content.Intent(ctx, dev.boltnative.ui.MainActivity::class.java)
@@ -278,7 +296,25 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
                 if (inst.state == InstallState.READY && !engine.external && engine.hosted == null) {
                     Ps2Button("Reinstalla", { SetupWorker.enqueue(ctx, gameId) }, accent = Ps2.Dim)
                 }
-                Ps2Button("Log", { showLog = !showLog }, accent = Ps2.Dim)
+                Ps2Button("Log", { showLog = !showLog; report = null }, accent = Ps2.Dim)
+                Ps2Button("Rapporto crash", {
+                    scope.launch {
+                        val text = withContext(Dispatchers.IO) { dev.boltnative.diag.CrashReport.build(ctx, gameId) }
+                        report = text
+                        showLog = true
+                        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Bolt Native", text))
+                        val file = withContext(Dispatchers.IO) { dev.boltnative.diag.CrashReport.save(ctx, gameId, text) }
+                        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".discs", file)
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                            .putExtra(android.content.Intent.EXTRA_TEXT, text.take(60000))
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        Toast.makeText(ctx, "Rapporto copiato negli appunti", Toast.LENGTH_SHORT).show()
+                        runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Invia il rapporto")) }
+                    }
+                }, accent = Ps2.Dim)
                 // As in Peanuts Native: start this game straight from the home screen or a frontend.
                 Ps2Button("Crea collegamento", {
                     message = if (dev.boltnative.game.ShortcutActivity.pin(ctx, game))
@@ -373,7 +409,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit) {
         }
         if (showLog) {
             Spacer(Modifier.height(18.dp))
-            val log = remember(version) { Bolt.library.logFile(gameId).takeIf { it.exists() }?.readText()?.takeLast(6000) ?: "Nessun log." }
+            val log = report ?: remember(version) { Bolt.library.logFile(gameId).takeIf { it.exists() }?.readText()?.takeLast(6000) ?: "Nessun log." }
             GlassPanel(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                 Text(log, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Ps2.Dim,
                     modifier = Modifier.verticalScroll(rememberScrollState()))
@@ -464,4 +500,32 @@ private fun ManualAssociateDialog(u: DiscImporter.Result.Unknown, onPick: (Game)
 /** Hosted installs (SafeHouse) running in their own process, by game id, for this app session. */
 object HostedInstalls {
     val running = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+
+    /**
+     * Starts following a hosted install: Bolt holds a wake lock until SafeHouse reports the end, so
+     * the install goes on with the screens off, and watches the progress file itself (not only the
+     * game page) so the lock is let go even if the page is closed.
+     */
+    fun begin(context: android.content.Context, gameId: String) {
+        val app = context.applicationContext
+        running[gameId] = System.currentTimeMillis()
+        dev.boltnative.power.KeepAwake.acquire(app, "hosted-$gameId")
+        val file = java.io.File(app.filesDir, LaunchPlanner.HOSTED_PROGRESS_FILE)
+        val started = System.currentTimeMillis()
+        Thread {
+            while (true) {
+                Thread.sleep(2000)
+                val p = runCatching { dev.boltnative.engine.HostedProgress.parse(file.readText()) }.getOrNull()
+                val stale = System.currentTimeMillis() - file.lastModified() > 20 * 60 * 1000L &&
+                    System.currentTimeMillis() - started > 20 * 60 * 1000L
+                if (p?.done == true || stale || !running.containsKey(gameId)) break
+            }
+            end(gameId)
+        }.apply { isDaemon = true; name = "bolt-hosted-$gameId" }.start()
+    }
+
+    fun end(gameId: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post { running.remove(gameId) }
+        dev.boltnative.power.KeepAwake.release("hosted-$gameId")
+    }
 }

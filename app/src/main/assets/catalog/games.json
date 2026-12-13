@@ -384,7 +384,32 @@
       "engine": "safehouse",
       "engineGame": "sly2",
       "companion": "sly2",
-      "serials": [],
+      "serials": [
+        {
+          "serial": "SCUS-97316",
+          "region": "NTSC-U",
+          "verified": true,
+          "source": "SafeHouse platform/install.h (sly2Variants)"
+        },
+        {
+          "serial": "SCES-52529",
+          "region": "PAL",
+          "verified": true,
+          "source": "SafeHouse platform/install.h (sly2Variants), v1.00 e v2.01"
+        },
+        {
+          "serial": "SCPS-15090",
+          "region": "NTSC-J",
+          "verified": true,
+          "source": "SafeHouse platform/install.h (sly2Variants)"
+        },
+        {
+          "serial": "SCKA-20044",
+          "region": "NTSC-K",
+          "verified": true,
+          "source": "SafeHouse platform/install.h (sly2Variants)"
+        }
+      ],
       "status": "SafeHouse: port nativo giocabile dall'inizio alla fine (dichiarato da SafeHouse). Integrato in Bolt come Sly 1. Integrazione nuova: da provare sul Thor.",
       "boost": [
         "→ Integrazione SafeHouse in Bolt (installazione e avvio dall'app)"
@@ -402,7 +427,14 @@
       "tier": "B",
       "engine": "safehouse",
       "companion": null,
-      "serials": [],
+      "serials": [
+        {
+          "serial": "SCUS-97464",
+          "region": "NTSC-U",
+          "verified": true,
+          "source": "SafeHouse platform/install.h (sly3Variants: solo USA)"
+        }
+      ],
       "status": "SafeHouse: nativo ma ancora presto. Per SafeHouse non è completamente giocabile: viene portato episodio per episodio, con possibili crash e parti mancanti.",
       "defaults": {
         "fps": 30,
@@ -491,6 +523,13 @@
         "profile": "balanced"
       },
       "boost": []
+    }
+  ],
+  "unsupportedDiscs": [
+    {
+      "serial": "SCES-53409",
+      "title": "Sly 3: Honour Among Thieves (PAL)",
+      "reason": "SafeHouse installa Sly 3 solo dal disco USA (SCUS-97464): il disco europeo non è ancora supportato."
     }
   ]
 }

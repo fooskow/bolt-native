@@ -60,7 +60,19 @@ data class Series(val id: String, val title: String, val accent: Long)
 
 data class Match(val game: Game, val serial: SerialInfo)
 
-class Catalog(val series: List<Series>, val games: List<Game>) {
+/** A PS2 disc Bolt recognizes but cannot port, with the honest reason (e.g. a region the engine lacks). */
+data class UnsupportedDisc(val serial: String, val title: String, val reason: String)
+
+class Catalog(
+    val series: List<Series>,
+    val games: List<Game>,
+    val unsupported: List<UnsupportedDisc> = emptyList(),
+) {
+    private val unsupportedBySerial = unsupported.associateBy { normalizeSerial(it.serial) }
+
+    /** Why a recognized disc cannot be ported, or null. */
+    fun unsupportedReason(serial: String): UnsupportedDisc? = unsupportedBySerial[normalizeSerial(serial)]
+
     private val byId = games.associateBy { it.id }
     private val bySerial: Map<String, Match> = buildMap {
         for (g in games) for (s in g.serials) put(normalizeSerial(s.serial), Match(g, s))
@@ -111,7 +123,10 @@ class Catalog(val series: List<Series>, val games: List<Game>) {
             }
             val ids = games.map { it.id }
             require(ids.size == ids.toSet().size) { "duplicate game ids in catalog" }
-            return Catalog(series, games)
+            val unsupported = root.optJSONArray("unsupportedDiscs").objects().map {
+                UnsupportedDisc(it.getString("serial"), it.getString("title"), it.getString("reason"))
+            }
+            return Catalog(series, games, unsupported)
         }
 
         /** "SCUS_971.99", "scus-97199", "SCUS 97199" -> "SCUS-97199". */

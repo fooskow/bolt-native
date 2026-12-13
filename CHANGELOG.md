@@ -1,8 +1,16 @@
 # Changelog
 
-Il testo di una sezione `## <versione>` o di `## Prossima versione` diventa il changelog mostrato
-nell'app quando esce l'aggiornamento. Se la sezione è vuota, il changelog si genera dai messaggi di
-commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
+Il testo di una sezione `## <versione>` o di `## Prossima versione
+
+### Correzioni
+- Jak and Daxter: il porting si fermava con "codice 109" perché l'estrattore di Jak 1 non accettava l'opzione per compilare il GOAL in ARM64; ora la accetta e compila direttamente per il Thor
+- Sly 2 e Sly 3 ora vengono riconosciuti nella cartella dei dischi: Sly 2 da USA, Europa (v1.00 e v2.01), Giappone e Corea; Sly 3 dal disco USA
+- Sly 3 europeo: Bolt lo riconosce e dice chiaramente che SafeHouse per ora installa solo il disco USA, invece di ignorarlo in silenzio
+
+### Novità
+- «Spegni schermi», come in Peanuts Native: entrambi gli schermi del Thor diventano neri mentre il porting continua; doppio tocco o un tasto per riaccenderli, e si riaccendono da soli a fine porting (anche dalla libreria)
+- Il porting continua anche spegnendo il Thor col tasto di accensione: Bolt tiene sveglia la CPU fino alla fine, anche per le installazioni di Sly con SafeHouse, e può chiedere di non essere sospeso dall'ottimizzazione batteria
+- «Rapporto crash» nella pagina del gioco: come si è chiuso il gioco secondo Android (crash nativo con backtrace, memoria, blocco), il log del motore e il logcat di Bolt in un testo copiato negli appunti e pronto da inviare
 
 ## Prossima versione
 

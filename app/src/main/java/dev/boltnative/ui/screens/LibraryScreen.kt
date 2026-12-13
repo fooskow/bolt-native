@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,6 +69,16 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
                 Text("BOLT NATIVE", style = MaterialTheme.typography.headlineSmall, color = Ps2.Ice)
                 val ready = games.count { Bolt.library.get(it.id)?.state == InstallState.READY }
                 Text("${games.size} giochi da portare · $ready pronti", style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
+            }
+            val portingNow = games.any {
+                val st = Bolt.library.get(it.id)?.state
+                st == InstallState.SETTING_UP || st == InstallState.QUEUED
+            } || HostedInstalls.running.isNotEmpty()
+            if (portingNow) {
+                val c = androidx.compose.ui.platform.LocalContext.current
+                IconButton(onClick = { dev.boltnative.power.ScreensOffActivity.start(c) }) {
+                    Icon(Icons.Outlined.PowerSettingsNew, "Spegni schermi (il porting continua)", tint = Ps2.Crystal)
+                }
             }
             IconButton(onClick = onDrivers) { Icon(Icons.Outlined.Memory, "Driver GPU", tint = Ps2.Crystal) }
             IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, "Impostazioni", tint = Ps2.Crystal) }

@@ -53,6 +53,8 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
         val installer = EngineInstaller(applicationContext)
         val runner = ProcessRunner(applicationContext)
+        // The port keeps going with the screens off: a partial wake lock for the whole job.
+        dev.boltnative.power.KeepAwake.acquire(applicationContext, "setup-$gameId")
         try {
             setForeground(foreground(game.title, "Preparazione…", 0))
             installer.ensureProjectBundle(game, engine)
@@ -101,6 +103,8 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             log.appendText("\nERRORE: ${e.message}$tail\n")
             Bolt.library.update(gameId) { it.copy(state = InstallState.FAILED, failure = e.message) }
             Result.failure(workDataOf("error" to (e.message ?: "errore")))
+        } finally {
+            dev.boltnative.power.KeepAwake.release("setup-$gameId")
         }
     }
 
