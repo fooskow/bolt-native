@@ -8,6 +8,7 @@ import dev.boltnative.drivers.DriverMeta
 import dev.boltnative.engine.EngineRegistry
 import dev.boltnative.engine.OpenRacActions
 import dev.boltnative.engine.Placeholders
+import dev.boltnative.input.Ps2Button as P
 import dev.boltnative.perf.ThermalPolicy
 import dev.boltnative.update.UpdateInfo
 import org.junit.Assert.assertEquals
@@ -345,5 +346,20 @@ class LogicTest {
         // Sly 3's European disc: recognized, with the honest reason it cannot be ported yet.
         assertNull(catalog.match("SCES-53409"))
         assertNotNull(catalog.unsupportedReason("SCES_534.09"))
+    }
+
+    @Test
+    fun buttonMapSwapsAndDropsMovedButtons() {
+        val swap = dev.boltnative.input.ButtonMap.DEFAULT
+            .with(P.CROSS, P.CIRCLE.engineCode).with(P.CIRCLE, P.CROSS.engineCode)
+        assertEquals(mapOf(97 to 96, 96 to 97), swap.table())
+        // Cross moved to R1's key: the A key no longer plays anything, R1's key plays Cross, R1 is off.
+        val moved = dev.boltnative.input.ButtonMap.DEFAULT.with(P.CROSS, P.R1.engineCode)
+        assertEquals(0, moved.table()[96])
+        assertEquals(96, moved.table()[103])
+        val back = dev.boltnative.input.ButtonMap.decode(swap.encode())
+        assertEquals(swap.table(), back.table())
+        assertTrue(dev.boltnative.input.ButtonMap.DEFAULT.table().isEmpty())
+        assertEquals(swap.table(), dev.boltnative.input.ButtonMap.parseTable(dev.boltnative.input.ButtonMap.tableText(swap)))
     }
 }

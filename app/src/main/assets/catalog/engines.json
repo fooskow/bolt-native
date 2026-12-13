@@ -13,7 +13,7 @@
       "setup": [
         {
           "id": "extract",
-          "label": "Estrazione disco, decompilazione e compilazione GOAL per ARM64",
+          "label": "Estrazione e controllo del disco",
           "program": "lib:bolt-og-extractor",
           "args": [
             "${DISC}",
@@ -21,14 +21,42 @@
             "${GAME}",
             "--proj-path",
             "${ENGINE_DIR}",
-            "--extract",
-            "--decompile",
+            "--extract"
+          ],
+          "heavy": false,
+          "estimateMinutes": 3
+        },
+        {
+          "id": "decompile",
+          "label": "Decompilazione del gioco",
+          "program": "lib:bolt-og-extractor",
+          "args": [
+            "${DISC}",
+            "--game",
+            "${GAME}",
+            "--proj-path",
+            "${ENGINE_DIR}",
+            "--decompile"
+          ],
+          "heavy": true,
+          "estimateMinutes": 12
+        },
+        {
+          "id": "compile",
+          "label": "Compilazione GOAL per ARM64",
+          "program": "lib:bolt-og-extractor",
+          "args": [
+            "${DISC}",
+            "--game",
+            "${GAME}",
+            "--proj-path",
+            "${ENGINE_DIR}",
             "--compile",
             "--instruction-set",
             "arm64"
           ],
           "heavy": true,
-          "estimateMinutes": 25
+          "estimateMinutes": 10
         }
       ],
       "launch": {

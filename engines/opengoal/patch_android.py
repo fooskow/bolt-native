@@ -206,6 +206,20 @@ static inline void sys_icache_invalidate(void* start, size_t len) {
          "                              : emitter::InstructionSet::ARM64;\n"
          "    lg::info(\"compiling GOAL for {}\", bolt_isa == emitter::InstructionSet::X86 ? \"x86\" : \"arm64\");\n"
          "    const auto status_code = compile(iso_data_path, data_subfolder, bolt_isa);"),
+        # An uncaught exception (a std::filesystem error while copying the extracted disc, a compile
+        # error thrown by goalc) ended the extractor with a bare abort (exit 134): print what it was.
+        ("int main(int argc, char** argv) {\n  ArgumentGuard u8_guard(argc, argv);\n\n  fs::path input_file_path;",
+         "static int bolt_extractor_main(int argc, char** argv);\n"
+         "int main(int argc, char** argv) {\n"
+         "  try {\n"
+         "    return bolt_extractor_main(argc, argv);\n"
+         "  } catch (const std::exception& e) {\n"
+         "    fprintf(stderr, \"ERROR: uncaught exception: %s\\n\", e.what());\n"
+         "    fflush(stderr);\n"
+         "    return 120;\n"
+         "  }\n"
+         "}\n"
+         "static int bolt_extractor_main(int argc, char** argv) {\n  ArgumentGuard u8_guard(argc, argv);\n\n  fs::path input_file_path;"),
     ])
 
     glue = root / "game/bolt_android_glue.cpp"

@@ -61,6 +61,9 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
         }
     }
 
+    val unsupported = remember(version) { Bolt.settings.unsupportedFound }
+    var shown by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             BoltMark(Modifier.size(34.dp))
@@ -96,6 +99,29 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
                 val accent = Color(catalog.series.firstOrNull { it.id == g.series }?.accent ?: 0xFF7FD3FFL)
                 GameTile(g, Bolt.library.get(g.id), accent) { onOpenGame(g.id) }
             }
+            // Discs found but not portable (e.g. a region the engine lacks): visible, with the reason.
+            items(unsupported, key = { "x-" + it.first }) { u ->
+                Box(
+                    Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(14.dp))
+                        .background(Color(0x22FFFFFF)).clickable { shown = u }.padding(14.dp),
+                ) {
+                    Column {
+                        Text(u.second, style = MaterialTheme.typography.titleSmall, color = Ps2.Dim)
+                        Spacer(Modifier.height(6.dp))
+                        Text("NON PORTABILE", style = MaterialTheme.typography.labelSmall, color = Ps2.Warn)
+                        Spacer(Modifier.height(6.dp))
+                        Text(u.third, style = MaterialTheme.typography.labelSmall, color = Ps2.Dim)
+                    }
+                }
+            }
         }
+    }
+    shown?.let { u ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { shown = null },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { shown = null }) { Text("OK") } },
+            title = { Text(u.second) },
+            text = { Text("${u.third}\n\nDisco: ${u.first}") },
+        )
     }
 }

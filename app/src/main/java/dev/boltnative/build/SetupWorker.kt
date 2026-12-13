@@ -70,6 +70,11 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 }
                 !isStopped
             }
+            if (engine.hosted != null) {
+                hostedInstall(game, inst, engine, installer, log, needsIso) { f, label -> publish(f, label) }
+                Bolt.library.update(gameId) { it.copy(state = InstallState.READY, progress = 1f, progressLabel = null) }
+                return@withContext Result.success()
+            }
             val offset = if (needsIso) 1 else 0
             plan.steps.forEachIndexed { i, step ->
                 if (isStopped) throw InterruptedException("annullato")
@@ -106,6 +111,89 @@ class SetupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         } finally {
             dev.boltnative.power.KeepAwake.release("setup-$gameId")
         }
+    }
+
+    /**
+     * Sly with SafeHouse: Bolt starts SafeHouse's extractor service itself and reads its output, so the
+     * install runs as Bolt's own porting (progress, log, screens off), not behind another window.
+     */
+    private suspend fun hostedInstall(
+        game: dev.boltnative.catalog.Game,
+        inst: dev.boltnative.library.InstalledGame,
+        engine: dev.boltnative.engine.EngineSpec,
+        installer: EngineInstaller,
+        log: File,
+        afterIso: Boolean,
+        publish: (Float, String) -> Unit,
+    ) {
+        val host = dev.boltnative.engine.HostedExtractor.load()
+            ?: throw IllegalStateException("SafeHouse non è incluso in questa build di Bolt")
+        val sh = dev.boltnative.engine.SafeHouseSetup(applicationContext)
+        val iso = installer.isoPathFor(inst, engine) ?: inst.discPath
+        require(File(iso).isFile) { "Disco non trovato: $iso" }
+        val serial = Bolt.catalog.match(inst.serial)?.serial
+        val region = sh.regionKey(serial?.region)
+        val key = game.engineGame ?: game.id
+        val (args, target) = sh.arguments(game, inst, iso, region)
+        val base = if (afterIso) 0.1f else 0f
+        val writer = java.io.FileWriter(log, true).buffered()
+        writer.write("\n$ cane-extractor ${args.joinToString(" ")}\n")
+        writer.flush()
+        setForeground(foreground(game.title, "Installazione con SafeHouse", -1))
+        publish(base, "Installazione con SafeHouse · avvio dell'estrattore")
+        val session = host.start(applicationContext, args)
+        val tail = ArrayDeque<String>()
+        var lastError: String? = null
+        var stageLabel = "Avvio"
+        var lastOverall = base
+        var lastStage = ""
+        var phase = 0
+        val started = System.currentTimeMillis()
+        val reader = Thread {
+            runCatching {
+                session.output.bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        writer.write(line); writer.newLine(); writer.flush()
+                        val p = dev.boltnative.engine.HostedProgress.parse(line)
+                        if (p != null) {
+                            if (p.error != null) lastError = p.error
+                            stageLabel = p.label
+                            val pct = if (p.fraction >= 0f) " · ${(p.fraction * 100).toInt()}%" else ""
+                            val overall = if (p.fraction >= 0f) base + (1f - base) * 0.98f * p.fraction else -1f
+                            // SafeHouse reports each phase from 0 to 100%: the bar follows the current phase.
+                            if (p.stage != lastStage) { lastStage = p.stage; phase++ }
+                            if (overall >= 0f) lastOverall = overall
+                            publish(lastOverall, "SafeHouse · fase $phase: ${p.label}$pct")
+                            setForegroundAsync(foreground(game.title, "${p.label}$pct", if (p.fraction >= 0f) (p.fraction * 100).toInt() else -1))
+                        } else if (line.isNotBlank()) {
+                            synchronized(tail) { tail.addLast(line); while (tail.size > 30) tail.removeFirst() }
+                            publish(lastOverall, "SafeHouse · fase $phase: $stageLabel · ${line.take(80)}")
+                        }
+                    }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        var code: Int? = null
+        while (true) {
+            code = session.waitFor(1000)
+            if (!session.isAlive()) break
+            if (isStopped) {
+                session.cancel()
+                reader.join(2000); writer.close()
+                throw InterruptedException("annullato")
+            }
+        }
+        reader.join(5000)
+        val mins = (System.currentTimeMillis() - started) / 60000
+        writer.write("\n[Bolt] estrattore terminato dopo ${mins} min, codice ${code ?: "nessuno"}${session.deathReason?.let { " ($it)" } ?: ""}\n")
+        writer.close()
+        if (code != 0 || !sh.installed(target)) {
+            val why = lastError ?: session.deathReason
+                ?: synchronized(tail) { tail.takeLast(3).joinToString(" · ") }.ifEmpty { "codice ${code ?: "?"}" }
+            throw IllegalStateException("Installazione SafeHouse non riuscita: $why")
+        }
+        sh.recordInstall(key, region, target, iso)
+        publish(1f, "Installazione con SafeHouse · completata")
     }
 
     private fun foreground(title: String, text: String, percent: Int): ForegroundInfo {

@@ -6,6 +6,28 @@ import android.content.Context
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("bolt", Context.MODE_PRIVATE)
 
+    /** The PS2 button map for every game. */
+    var globalButtons: dev.boltnative.input.ButtonMap
+        get() = dev.boltnative.input.ButtonMap.decode(prefs.getString("buttons.global", null))
+        set(v) = prefs.edit().putString("buttons.global", v.encode()).apply()
+
+    /** A game's own button map, or null when it uses the global one. */
+    fun gameButtons(gameId: String): dev.boltnative.input.ButtonMap? =
+        prefs.getString("buttons.game.$gameId", null)?.let { dev.boltnative.input.ButtonMap.decode(it) }
+
+    fun setGameButtons(gameId: String, map: dev.boltnative.input.ButtonMap?) {
+        prefs.edit().apply { if (map == null) remove("buttons.game.$gameId") else putString("buttons.game.$gameId", map.encode()) }.apply()
+    }
+
+    fun buttonsFor(gameId: String): dev.boltnative.input.ButtonMap = gameButtons(gameId) ?: globalButtons
+
+    /** Discs found in the folder that Bolt recognizes but cannot port: "serial\ttitle\treason" lines. */
+    var unsupportedFound: List<Triple<String, String, String>>
+        get() = prefs.getString("unsupportedFound", "").orEmpty().lines().filter { it.isNotBlank() }.mapNotNull {
+            val p = it.split('\t'); if (p.size == 3) Triple(p[0], p[1], p[2]) else null
+        }
+        set(v) = prefs.edit().putString("unsupportedFound", v.joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" }).apply()
+
     /** Heavy setup steps (GOAL compilation, light probes) only while charging. */
     var buildOnlyWhileCharging: Boolean
         get() = prefs.getBoolean("buildOnlyWhileCharging2", false)

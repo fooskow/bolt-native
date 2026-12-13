@@ -80,6 +80,7 @@ android {
             // SafeHouse's Java layer and its two resources (engines/safehouse/prepare_java.py), when built.
             if (rootProject.file("engines-out/safehouse/java").isDirectory) {
                 java.srcDir("../engines-out/safehouse/java")
+                java.srcDir("src/safehouse/java")
                 res.srcDir("../engines-out/safehouse/res")
             }
         }

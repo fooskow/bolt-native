@@ -104,6 +104,8 @@ class LaunchPlanner(private val context: Context) {
         val o = dev.boltnative.engine.EngineSettings.Options(inst.targetFps, inst.profile)
         val es = dev.boltnative.engine.EngineSettings
         val key = game.engineGame ?: game.id
+        // The PS2 button map for this game, read by every SDL game activity (ButtonRemap).
+        runCatching { dev.boltnative.input.ButtonRemap.writeActive(context, Bolt.settings.buttonsFor(game.id)) }
         when (engine.id) {
             "opengoal", "opengoal2" ->
                 es.edit(File(Bolt.library.configDir(game.id), "OpenGOAL/$key/settings/pc-settings.gc"), create = false) { es.openGoal(it, o) }
@@ -142,7 +144,8 @@ class LaunchPlanner(private val context: Context) {
         val dir = File(context.filesDir, h.installedDir.replace("\${GAME}", key))
         val parent = dir.parentFile ?: return false
         return parent.listFiles()?.any { f ->
-            f.isDirectory && (f.name == dir.name || f.name.startsWith(dir.name + "-")) && (f.list()?.isNotEmpty() == true)
+            f.isDirectory && (f.name == dir.name || f.name.startsWith(dir.name + "-")) &&
+                !f.name.endsWith("-languages") && File(f, "installation.json").isFile
         } == true
     }
 

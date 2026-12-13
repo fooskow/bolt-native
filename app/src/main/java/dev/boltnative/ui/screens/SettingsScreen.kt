@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 import dev.boltnative.ui.theme.Ps2
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onButtons: () -> Unit = {}) {
     val s = Bolt.settings
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -63,6 +63,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Text("Oltre questa temperatura il governor abbassa risoluzione e frame rate prima che il sistema faccia throttling.",
                     style = MaterialTheme.typography.bodyMedium, color = Ps2.Dim)
                 Slider(value = limit, onValueChange = { limit = it }, onValueChangeFinished = { s.tempLimitC = limit.toInt() }, valueRange = 45f..70f, steps = 24)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Column {
+                Text("Controlli", style = MaterialTheme.typography.titleMedium, color = Ps2.Ice)
+                Text("Quale tasto della Thor fa ✕ ○ □ △, L1/R1/L2/R2, Start e Select in tutti i giochi. Ogni gioco può avere anche la sua.",
+                    style = MaterialTheme.typography.bodyMedium, color = Ps2.Dim)
+                Spacer(Modifier.height(8.dp))
+                Ps2Button("Mappa tasti PS2", onButtons)
             }
         }
         Spacer(Modifier.height(16.dp))

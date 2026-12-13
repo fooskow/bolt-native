@@ -17,7 +17,30 @@ import java.util.concurrent.TimeUnit
 class ProcessRunner(private val context: Context) {
 
     class StepFailed(val step: String, val exitCode: Int, val tail: String) :
-        Exception("«$step» terminato con codice $exitCode")
+        Exception("«$step» terminato con codice $exitCode${meaning(exitCode)}${lastError(tail)}")
+
+    companion object {
+        /** What an exit code says: 128+N is signal N (an abort, a crash). */
+        fun meaning(code: Int): String = when (code) {
+            134 -> " (abort: assert fallito o eccezione non gestita)"
+            139 -> " (crash: accesso a memoria non valida)"
+            137 -> " (ucciso dal sistema, probabilmente memoria esaurita)"
+            135 -> " (crash: bus error)"
+            132 -> " (crash: istruzione non valida)"
+            109 -> " (opzione della riga di comando non riconosciuta)"
+            else -> if (code > 128) " (segnale ${code - 128})" else ""
+        }
+
+        /** The engine's own last error line, which says far more than the code. */
+        fun lastError(tail: String): String {
+            val lines = tail.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val hit = lines.lastOrNull { l ->
+                listOf("error", "Error", "ERROR", "assert", "Assert", "ASSERT", "terminate", "exception", "Exception", "failed", "Failed", "fatal", "Fatal")
+                    .any { it in l }
+            } ?: lines.lastOrNull() ?: return ""
+            return "\n" + hit.take(300)
+        }
+    }
 
     private val binDir = File(context.filesDir, "bin").apply { mkdirs() }
 

@@ -204,7 +204,9 @@ jobs:
           { echo "### Motori in questa build"; sed -n 's/^ *"\(.*\)": "\(.*\)".*/- **\1**: \2/p' engines-out/assets/engines/manifest.json; } >> "$GITHUB_STEP_SUMMARY"
           ls -la engines-out/jniLibs/arm64-v8a
       - name: Pinned sources the app build needs (SDL Java glue, adrenotools, libchdr)
-        run: python3 scripts/fetch_engines.py SDL libadrenotools libchdr
+        run: |
+          python3 scripts/fetch_engines.py SDL libadrenotools libchdr
+          python3 scripts/patch_sdl_java.py external/SDL
       - name: Signing key
         if: env.HAS_SIGNING_KEY == 'true'
         env:

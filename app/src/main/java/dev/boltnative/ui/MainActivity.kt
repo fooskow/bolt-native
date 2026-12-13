@@ -25,6 +25,7 @@ import dev.boltnative.Bolt
 import dev.boltnative.audio.AmbientSynth
 import dev.boltnative.ui.ps2.BootIntro
 import dev.boltnative.ui.ps2.Ps2Background
+import dev.boltnative.ui.screens.ButtonMapperScreen
 import dev.boltnative.ui.screens.DriversScreen
 import dev.boltnative.ui.screens.GameScreen
 import dev.boltnative.ui.screens.LibraryScreen
@@ -134,10 +135,15 @@ private fun BoltApp() {
                         )
                     }
                     composable("game/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-                        GameScreen(e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+                        val gid = e.arguments?.getString("id").orEmpty()
+                        GameScreen(gid, onBack = { nav.popBackStack() }, onButtons = { nav.navigate("buttons/$gid") })
                     }
                     composable("drivers") { DriversScreen(onBack = { nav.popBackStack() }) }
-                    composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                    composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }, onButtons = { nav.navigate("buttons") }) }
+                    composable("buttons") { ButtonMapperScreen(null, onBack = { nav.popBackStack() }) }
+                    composable("buttons/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                        ButtonMapperScreen(e.arguments?.getString("id"), onBack = { nav.popBackStack() })
+                    }
                 }
                 UpdatePrompts()
             }

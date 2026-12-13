@@ -3,14 +3,13 @@
 Il testo di una sezione `## <versione>` o di `## Prossima versione
 
 ### Correzioni
-- Jak and Daxter: il porting si fermava con "codice 109" perché l'estrattore di Jak 1 non accettava l'opzione per compilare il GOAL in ARM64; ora la accetta e compila direttamente per il Thor
-- Sly 2 e Sly 3 ora vengono riconosciuti nella cartella dei dischi: Sly 2 da USA, Europa (v1.00 e v2.01), Giappone e Corea; Sly 3 dal disco USA
-- Sly 3 europeo: Bolt lo riconosce e dice chiaramente che SafeHouse per ora installa solo il disco USA, invece di ignorarlo in silenzio
+- Sly: l'installazione ora la fa Bolt. Il porting avvia direttamente l'estrattore di SafeHouse e ne legge fasi, percentuale e log, invece di passare dalla finestra di SafeHouse (che veniva messa in pausa quando Bolt tornava in primo piano, e l'installazione si fermava); gira anche a schermi spenti
+- Jak and Daxter: il porting è diviso in tre passaggi (estrazione, decompilazione, compilazione ARM64), così si vede dove si ferma; un errore interno dell'estrattore ora viene scritto nel log invece di chiudersi con un muto "codice 134"
+- Errori di porting più chiari: oltre al codice d'uscita, cosa significa (abort, crash, memoria) e l'ultima riga d'errore del motore
+- I dischi riconosciuti ma non portabili (come Sly 3 europeo, che SafeHouse non supporta ancora) compaiono nella griglia con il motivo
 
 ### Novità
-- «Spegni schermi», come in Peanuts Native: entrambi gli schermi del Thor diventano neri mentre il porting continua; doppio tocco o un tasto per riaccenderli, e si riaccendono da soli a fine porting (anche dalla libreria)
-- Il porting continua anche spegnendo il Thor col tasto di accensione: Bolt tiene sveglia la CPU fino alla fine, anche per le installazioni di Sly con SafeHouse, e può chiedere di non essere sospeso dall'ottimizzazione batteria
-- «Rapporto crash» nella pagina del gioco: come si è chiuso il gioco secondo Android (crash nativo con backtrace, memoria, blocco), il log del motore e il logcat di Bolt in un testo copiato negli appunti e pronto da inviare
+- Mappatura dei tasti PS2: scegli quale tasto della Thor fa ✕ ○ □ △, L1/R1/L2/R2, L3/R3, Start, Select e croce direzionale, per tutti i giochi (Impostazioni) o per un singolo gioco (pagina del gioco → Mappa tasti); vale in tutti i motori, Sly compreso. C'è anche il preset "stile Nintendo"
 
 ## Prossima versione
 
