@@ -24,7 +24,8 @@
             "--extract"
           ],
           "heavy": false,
-          "estimateMinutes": 3
+          "estimateMinutes": 3,
+          "cwd": "${ENGINE_DIR}"
         },
         {
           "id": "decompile",
@@ -39,7 +40,8 @@
             "--decompile"
           ],
           "heavy": true,
-          "estimateMinutes": 12
+          "estimateMinutes": 12,
+          "cwd": "${ENGINE_DIR}"
         },
         {
           "id": "compile",
@@ -56,7 +58,8 @@
             "arm64"
           ],
           "heavy": true,
-          "estimateMinutes": 10
+          "estimateMinutes": 10,
+          "cwd": "${ENGINE_DIR}"
         }
       ],
       "launch": {
@@ -104,7 +107,8 @@
             "arm64"
           ],
           "heavy": true,
-          "estimateMinutes": 25
+          "estimateMinutes": 25,
+          "cwd": "${ENGINE_DIR}"
         }
       ],
       "launch": {

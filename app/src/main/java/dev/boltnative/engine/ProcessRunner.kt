@@ -28,17 +28,21 @@ class ProcessRunner(private val context: Context) {
             135 -> " (crash: bus error)"
             132 -> " (crash: istruzione non valida)"
             109 -> " (opzione della riga di comando non riconosciuta)"
+            120 -> " (errore interno del motore, dettagli qui sotto)"
             else -> if (code > 128) " (segnale ${code - 128})" else ""
         }
 
         /** The engine's own last error line, which says far more than the code. */
         fun lastError(tail: String): String {
             val lines = tail.lines().map { it.trim() }.filter { it.isNotEmpty() }
-            val hit = lines.lastOrNull { l ->
-                listOf("error", "Error", "ERROR", "assert", "Assert", "ASSERT", "terminate", "exception", "Exception", "failed", "Failed", "fatal", "Fatal")
+            // The last few error lines: the engine's own message comes before a generic
+            // "uncaught exception: compiler exception".
+            val hits = lines.filter { l ->
+                listOf("error", "Error", "ERROR", "assert", "Assert", "ASSERT", "terminate", "exception", "Exception", "failed", "Failed", "fatal", "Fatal", "throw")
                     .any { it in l }
-            } ?: lines.lastOrNull() ?: return ""
-            return "\n" + hit.take(300)
+            }.takeLast(4).ifEmpty { listOfNotNull(lines.lastOrNull()) }
+            if (hits.isEmpty()) return ""
+            return "\n" + hits.joinToString("\n") { it.replace(Regex("\u001B\\[[0-9;]*m"), "").take(240) }
         }
     }
 

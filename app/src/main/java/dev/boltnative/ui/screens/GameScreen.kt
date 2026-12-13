@@ -311,8 +311,12 @@ fun GameScreen(gameId: String, onBack: () -> Unit, onButtons: () -> Unit = {}) {
                             .putExtra(android.content.Intent.EXTRA_STREAM, uri)
                             .putExtra(android.content.Intent.EXTRA_TEXT, text.take(60000))
                             .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        // The grant reaches the app picked in the chooser only through ClipData.
+                        send.clipData = android.content.ClipData.newRawUri("bolt-report", uri)
                         Toast.makeText(ctx, "Rapporto copiato negli appunti", Toast.LENGTH_SHORT).show()
-                        runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Invia il rapporto")) }
+                        val chooser = android.content.Intent.createChooser(send, "Invia il rapporto")
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        runCatching { ctx.startActivity(chooser) }
                     }
                 }, accent = Ps2.Dim)
                 // As in Peanuts Native: start this game straight from the home screen or a frontend.

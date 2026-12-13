@@ -74,8 +74,17 @@ function(bolt_android_finalize)
   endforeach()
 
   # libbolt-og-gk.so: OpenGOAL's main as SDL_main for SDLActivity.
-  add_library(bolt-og-gk SHARED "${CMAKE_SOURCE_DIR}/game/main.cpp")
-  target_compile_definitions(bolt-og-gk PRIVATE main=SDL_main)
+  # Renamed with a plain #define, C++ mangles it (_Z8SDL_mainiPPc) and SDLActivity cannot find
+  # "SDL_main" ("Couldn't find function SDL_main"): main becomes bolt_og_main and a C-linkage
+  # SDL_main calls it.
+  set(bolt_sdl_main "${CMAKE_BINARY_DIR}/bolt_sdl_main.cpp")
+  file(WRITE "${bolt_sdl_main}"
+    "int bolt_og_main(int argc, char** argv);\n"
+    "extern \"C\" __attribute__((visibility(\"default\"), used)) int SDL_main(int argc, char* argv[]) {\n"
+    "  return bolt_og_main(argc, argv);\n"
+    "}\n")
+  add_library(bolt-og-gk SHARED "${CMAKE_SOURCE_DIR}/game/main.cpp" "${bolt_sdl_main}")
+  target_compile_definitions(bolt-og-gk PRIVATE main=bolt_og_main)
   target_link_libraries(bolt-og-gk PRIVATE runtime)
   set_target_properties(bolt-og-gk PROPERTIES OUTPUT_NAME "bolt-og-gk")
   target_link_options(bolt-og-gk PRIVATE "-Wl,--export-dynamic-symbol=SDL_main")

@@ -107,13 +107,19 @@ object CrashReport {
             Bolt.library.configDir(gameId),
             Bolt.library.engineDir(engine, gameId),
         )
-        val newest = dirs.filter { it.isDirectory }
+        val files = dirs.filter { it.isDirectory }
             .flatMap { d -> d.walkTopDown().maxDepth(3).filter { it.isFile && (it.extension == "log" || it.name.endsWith(".txt")) }.toList() }
             .filterNot { it.name.startsWith("setup") }
-            .maxByOrNull { it.lastModified() }
-            ?: return "Nessun file di log del motore trovato.\n"
-        val lines = runCatching { newest.readLines() }.getOrDefault(emptyList())
-        return "${newest.path} (${fmt.format(Date(newest.lastModified()))})\n" + lines.takeLast(150).joinToString("\n") + "\n"
+            .distinct()
+        // The game's own log (what happened at launch) and the newest setup log of the engine.
+        val game = files.filterNot { it.name.startsWith("extractor") }.maxByOrNull { it.lastModified() }
+        val setup = files.filter { it.name.startsWith("extractor") }.maxByOrNull { it.lastModified() }
+        val picked = listOfNotNull(game, setup)
+        if (picked.isEmpty()) return "Nessun file di log del motore trovato.\n"
+        return picked.joinToString("\n") { f ->
+            val lines = runCatching { f.readLines() }.getOrDefault(emptyList())
+            "${f.path} (${fmt.format(Date(f.lastModified()))})\n" + lines.takeLast(if (f == game) 150 else 60).joinToString("\n") + "\n"
+        }
     }
 
     private fun logcat(): String = runCatching {

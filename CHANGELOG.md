@@ -3,13 +3,10 @@
 Il testo di una sezione `## <versione>` o di `## Prossima versione
 
 ### Correzioni
-- Sly: l'installazione ora la fa Bolt. Il porting avvia direttamente l'estrattore di SafeHouse e ne legge fasi, percentuale e log, invece di passare dalla finestra di SafeHouse (che veniva messa in pausa quando Bolt tornava in primo piano, e l'installazione si fermava); gira anche a schermi spenti
-- Jak and Daxter: il porting è diviso in tre passaggi (estrazione, decompilazione, compilazione ARM64), così si vede dove si ferma; un errore interno dell'estrattore ora viene scritto nel log invece di chiudersi con un muto "codice 134"
-- Errori di porting più chiari: oltre al codice d'uscita, cosa significa (abort, crash, memoria) e l'ultima riga d'errore del motore
-- I dischi riconosciuti ma non portabili (come Sly 3 europeo, che SafeHouse non supporta ancora) compaiono nella griglia con il motivo
-
-### Novità
-- Mappatura dei tasti PS2: scegli quale tasto della Thor fa ✕ ○ □ △, L1/R1/L2/R2, L3/R3, Start, Select e croce direzionale, per tutti i giochi (Impostazioni) o per un singolo gioco (pagina del gioco → Mappa tasti); vale in tutti i motori, Sly compreso. C'è anche il preset "stile Nintendo"
+- Jak II e Jak 3 si chiudevano appena avviati: la libreria del gioco non esponeva il punto d'ingresso che SDL cerca ("Couldn't find function SDL_main"), perché il C++ ne decorava il nome. Ora c'è un vero SDL_main; lo stesso vale per Jak and Daxter
+- Jak and Daxter: la compilazione GOAL scriveva alcuni file con percorsi relativi alla cartella corrente del Thor (in sola lettura) e si fermava con "compiler exception". Ora i passaggi di OpenGOAL girano dentro la cartella del gioco
+- Gli errori di porting mostrano le ultime righe d'errore del motore, non solo l'ultima
+- «Rapporto crash»: l'invio da un'altra app ora funziona (prima l'app scelta non aveva il permesso di leggerlo) e il rapporto include sia il log del gioco sia quello del porting
 
 ## Prossima versione
 
