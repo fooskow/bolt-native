@@ -231,6 +231,13 @@ static inline void sys_icache_invalidate(void* start, size_t len) {
         ("void setup_logging(", "#if defined(BOLT_ANDROID) && defined(__aarch64__)\n#define BOLT_ANDROID_SKIP_AVX_CHECK 1\n#else\n#define BOLT_ANDROID_SKIP_AVX_CHECK 0\n#endif\n\nvoid setup_logging("),
     ])
 
+    # ImGui (the debug overlay and some menus) compiled "#version 430" shaders on OpenGL ES, which
+    # the driver rejects ("Invalid #version") on every frame: GLSL ES 3.00 on Android.
+    edit(root / "game/graphics/pipelines/opengl.cpp", [
+        ("#ifdef __APPLE__\n    init_imgui(window, gl_context, \"#version 410\");\n#else",
+         "#if defined(BOLT_ANDROID)\n    init_imgui(window, gl_context, \"#version 300 es\");\n#elif defined(__APPLE__)\n    init_imgui(window, gl_context, \"#version 410\");\n#else"),
+    ])
+
     glue = root / "game/bolt_android_glue.cpp"
     glue.write_text('''// Bolt Native: Android counterparts of Ottsel's iOS shell functions.
 #include <cstdlib>

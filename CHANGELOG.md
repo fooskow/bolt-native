@@ -3,13 +3,8 @@
 Il testo di una sezione `## <versione>` o di `## Prossima versione
 
 ### Correzioni
-- Jak and Daxter, Jak II e Jak 3 si chiudevano mezzo secondo dopo l'avvio: OpenGOAL esce se la CPU non ha AVX (un'estensione dei processori x86), un controllo che sul Thor (ARM64) fallisce sempre. Su Android ARM64 ora viene saltato, come già fanno le versioni Switch e Apple Silicon: lì il SIMD passa da sse2neon e il codice GOAL è compilato per ARM64
-- OpenGOAL scrive tutto ciò che stampa all'avvio in log/gk-console.txt, che il rapporto crash include: niente più uscite senza spiegazione
-
-### Novità
-- Sly 2 e Sly 3: scelta del renderer (Automatico, Vulkan, OpenGL ES) nella pagina del gioco
-- Sly: scelta del driver GPU per il Vulkan (driver di sistema o un Turnip importato in Bolt), condiviso con SafeHouse
-- «Rapporto crash» per Sly: include l'output del gioco (renderer, driver, shader, errori)
+- Jak and Daxter, Jak II e Jak 3: il runtime di OpenGOAL usa valori -1 nei campi `char` come "non specificato", ma su Android ARM64 il `char` è senza segno e quei controlli non scattavano mai. Ne uscivano stringhe e nomi di file corrotti, formattazione sbagliata e il crash di Jak 1 dopo il logo Sony. Ora i motori sono compilati con `-fsigned-char`, come fa il port Switch per lo stesso motivo
+- OpenGOAL: l'overlay ImGui compilava shader per OpenGL desktop ("#version 430") a ogni frame; su Android usa GLSL ES 3.00
 
 ## Prossima versione
 

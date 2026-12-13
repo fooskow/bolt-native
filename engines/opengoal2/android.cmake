@@ -54,6 +54,13 @@ add_compile_options(
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdio>"
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_SOURCE_DIR}/game/bolt_android_compat.h>")
 
+# OpenGOAL's decompiled runtime keeps -1 "not specified" sentinels in plain `char` fields and
+# compares them against -1: on x86 and Apple ARM64 char is signed, on Android (and Linux) ARM64 it
+# is unsigned, so those checks are dead code. format then reads a negative precision / garbage pad
+# character (Jak 1 printed corrupted file names and crashed at a -1 pointer). The Switch port sets
+# -fsigned-char for the same reason (its CMakeLists.txt); Android needs it too.
+add_compile_options(-fsigned-char)
+
 set(BOLT_OG_ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 function(bolt_android_finalize)

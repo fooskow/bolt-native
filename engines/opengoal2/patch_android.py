@@ -157,6 +157,13 @@ edit(root / "game/main.cpp", [
      "#endif  // !defined(__SWITCH__) && !BOLT_ANDROID\n\n  // set up file paths"),
 ])
 
+# ImGui (the debug overlay and some menus) compiled "#version 430" shaders on OpenGL ES, which
+# the driver rejects ("Invalid #version") on every frame: GLSL ES 3.00 on Android.
+edit(root / "game/graphics/pipelines/opengl.cpp", [
+    ("#ifdef __APPLE__\n    init_imgui(window, gl_context, \"#version 410\");\n#else",
+     "#if defined(BOLT_ANDROID)\n    init_imgui(window, gl_context, \"#version 300 es\");\n#elif defined(__APPLE__)\n    init_imgui(window, gl_context, \"#version 410\");\n#else"),
+])
+
 edit(root / "CMakeLists.txt", [
     ("    set(CURL_USE_OPENSSL ON)\n",
      "    if(ANDROID)\n        set(CURL_ENABLE_SSL OFF)\n        set(CURL_USE_OPENSSL OFF)\n    else()\n"
