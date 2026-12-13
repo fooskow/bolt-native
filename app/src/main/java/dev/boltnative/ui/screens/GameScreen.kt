@@ -399,7 +399,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit, onButtons: () -> Unit = {}) {
         }
         if (inst != null) {
             Spacer(Modifier.height(18.dp))
-            GameOptions(game, inst.profile, inst.targetFps, inst.driverOverride, engine?.customDriver == true)
+            GameOptions(game, inst.profile, inst.targetFps, inst.driverOverride, engine?.customDriver == true, inst.renderer)
         }
         if (game.boost.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
@@ -434,7 +434,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit, onButtons: () -> Unit = {}) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: String?, customDriver: Boolean) {
+private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: String?, customDriver: Boolean, renderer: String = "auto") {
     GlassPanel(Modifier.fillMaxWidth()) {
         Column {
             Text(
@@ -458,7 +458,25 @@ private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: S
                     FilterChip(selected = fps == f, onClick = { Bolt.library.update(game.id) { it.copy(targetFps = f) } }, label = { Text("$f fps") })
                 }
             }
-            if (customDriver) {
+            val slyKey = if (game.engine == "safehouse") game.engineGame ?: game.id else null
+            if (slyKey != null && slyKey != "sly1") {
+                // SafeHouse's [Graphics] Renderer for Sly 2/3: Vulkan (through the driver below) or OpenGL ES.
+                Spacer(Modifier.height(12.dp))
+                Text("RENDERER", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+                Spacer(Modifier.height(6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("auto" to "Automatico", "vulkan" to "Vulkan", "opengl" to "OpenGL ES").forEach { (id, label) ->
+                        FilterChip(selected = renderer == id, onClick = { Bolt.library.update(game.id) { it.copy(renderer = id) } }, label = { Text(label) })
+                    }
+                }
+                Text("Artefatti grafici? Prova prima Vulkan con un driver Turnip qui sotto, poi OpenGL ES.",
+                    style = MaterialTheme.typography.labelSmall, color = Ps2.Dim, modifier = Modifier.padding(top = 4.dp))
+            }
+            if (slyKey == "sly1") {
+                Spacer(Modifier.height(10.dp))
+                Text("Sly 1 su Android disegna sempre in OpenGL ES (così è fatto SafeHouse): il driver Vulkan non lo riguarda.",
+                    style = MaterialTheme.typography.bodyMedium, color = Ps2.Dim)
+            } else if (customDriver) {
                 Spacer(Modifier.height(12.dp))
                 Text("DRIVER GPU", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
                 Spacer(Modifier.height(6.dp))

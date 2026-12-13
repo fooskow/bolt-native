@@ -14,7 +14,7 @@ import java.io.File
  */
 object EngineSettings {
 
-    data class Options(val fps: Int, val profile: String)
+    data class Options(val fps: Int, val profile: String, val renderer: String = "auto")
 
     /** OpenGOAL's settings form: replaces `(fps N)`; a file not written yet is left to the game. */
     fun openGoal(text: String, o: Options): String =
@@ -72,8 +72,29 @@ object EngineSettings {
         return t
     }
 
-    fun safeHouse(text: String, o: Options): String =
-        setInSection(text, "Display", "Frame Rate Limit", o.fps.coerceAtLeast(30).toString())
+    fun safeHouse(text: String, o: Options, rendererChoice: Boolean = false): String {
+        var t = setInSection(text, "Display", "Frame Rate Limit", o.fps.coerceAtLeast(30).toString())
+        // Sly 2/3 ([Graphics] Renderer, sly2_settings.h): Sly 1 on Android always draws in OpenGL ES.
+        if (rendererChoice) t = setInSection(t, "Graphics", "Renderer", when (o.renderer) {
+            "vulkan" -> "Vulkan"
+            "opengl" -> "OpenGL"
+            else -> "Auto"
+        })
+        return t
+    }
+
+    /**
+     * SafeHouse's Vulkan driver choice (platform/android/vulkan_driver.h): files/drivers/selected.txt,
+     * "<id>\n<library>\n<name>\n", empty for the system driver. Bolt's driver packages live in the
+     * same folder with the same layout (files/drivers/<id>/), so the game's choice is written as is.
+     */
+    fun safeHouseDriver(filesDir: File, id: String?, library: String?, name: String?) {
+        val f = File(filesDir, "drivers/selected.txt")
+        f.parentFile?.mkdirs()
+        if (id == null || library == null) f.writeText("") else f.writeText("$id\n$library\n${name ?: id}\n")
+        // A crash marker from an earlier attempt would make SafeHouse fall back to the system driver.
+        File(filesDir, "drivers/starting.txt").delete()
+    }
 
     /** Edits a file in place (creating it when `create`), never failing the launch. */
     fun edit(file: File, create: Boolean, f: (String) -> String): Boolean = runCatching {

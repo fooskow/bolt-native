@@ -101,7 +101,7 @@ class LaunchPlanner(private val context: Context) {
      * Returns extra arguments for engines that take their settings file on the command line.
      */
     private fun applyOptions(game: Game, engine: dev.boltnative.engine.EngineSpec, inst: InstalledGame): List<String> {
-        val o = dev.boltnative.engine.EngineSettings.Options(inst.targetFps, inst.profile)
+        val o = dev.boltnative.engine.EngineSettings.Options(inst.targetFps, inst.profile, inst.renderer)
         val es = dev.boltnative.engine.EngineSettings
         val key = game.engineGame ?: game.id
         // The PS2 button map for this game, read by every SDL game activity (ButtonRemap).
@@ -122,7 +122,12 @@ class LaunchPlanner(private val context: Context) {
             "safehouse" -> {
                 val base = File(context.filesDir, "config/SafeHouse")
                 val f = if (key == "sly1") File(base, "Settings.ini") else File(base, "$key/Settings.ini")
-                es.edit(f, create = true) { es.safeHouse(it, o) }
+                es.edit(f, create = true) { es.safeHouse(it, o, rendererChoice = key != "sly1") }
+                // The game's Vulkan driver (Bolt's driver packages, shared with SafeHouse).
+                runCatching {
+                    val d = Bolt.drivers.resolveFor(inst.driverOverride)
+                    es.safeHouseDriver(context.filesDir, d?.meta?.id, d?.meta?.libraryName, d?.meta?.name)
+                }
             }
         }
         return emptyList()

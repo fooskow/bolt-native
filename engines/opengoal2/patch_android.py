@@ -148,6 +148,15 @@ std::string ottsel_ios_bundle_dir() {
 ''')
 
 # 6. curl without OpenSSL on Android (no system OpenSSL; the game needs no HTTPS).
+# gk exits at once on a CPU without AVX (x86 only); the Switch tree skips the check only for
+# __SWITCH__. On the Thor's ARM64 it always failed before gk's own log existed.
+edit(root / "game/main.cpp", [
+    ("#if !defined(__SWITCH__)\n  if (!get_cpu_info().has_avx) {",
+     "#if !defined(__SWITCH__) && !(defined(BOLT_ANDROID) && defined(__aarch64__))\n  if (!get_cpu_info().has_avx) {"),
+    ("#endif  // !defined(__SWITCH__)\n\n  // set up file paths",
+     "#endif  // !defined(__SWITCH__) && !BOLT_ANDROID\n\n  // set up file paths"),
+])
+
 edit(root / "CMakeLists.txt", [
     ("    set(CURL_USE_OPENSSL ON)\n",
      "    if(ANDROID)\n        set(CURL_ENABLE_SSL OFF)\n        set(CURL_USE_OPENSSL OFF)\n    else()\n"

@@ -39,6 +39,13 @@ object CrashReport {
             append(engineLog(context, g.engine, gameId))
             appendLine()
         }
+        if (game?.engine == "safehouse") {
+            // SafeHouse's games print to logcat under the tag "SafeHouse" (platform/android/android_app.cpp):
+            // renderer, driver, shader and level messages.
+            appendLine("== Output del gioco (SafeHouse) ==")
+            append(logcatTag("SafeHouse", 400))
+            appendLine()
+        }
         appendLine("== Logcat recente di Bolt ==")
         append(logcat())
     }
@@ -110,6 +117,7 @@ object CrashReport {
         val files = dirs.filter { it.isDirectory }
             .flatMap { d -> d.walkTopDown().maxDepth(3).filter { it.isFile && (it.extension == "log" || it.name.endsWith(".txt")) }.toList() }
             .filterNot { it.name.startsWith("setup") }
+            .filterNot { f -> listOf("decompiler_out", "iso_data", "/out/", "goal_src").any { it in f.path } }
             .distinct()
         // The game's own log (what happened at launch) and the newest setup log of the engine.
         val game = files.filterNot { it.name.startsWith("extractor") }.maxByOrNull { it.lastModified() }
@@ -130,6 +138,13 @@ object CrashReport {
             listOf("SDL", "OpenGOAL", "Bolt", "DEBUG", "libc", "AndroidRuntime", "F/", "E/", "safehouse", "SafeHouse")
                 .any { l.contains(it) }
         }.takeLast(200).joinToString("\n") + "\n"
+    }.getOrDefault("(logcat non leggibile)\n")
+
+    private fun logcatTag(tag: String, lines: Int): String = runCatching {
+        val p = ProcessBuilder("logcat", "-d", "-v", "time", "-s", "$tag:V").redirectErrorStream(true).start()
+        val text = p.inputStream.bufferedReader().readText()
+        p.waitFor()
+        text.lines().filter { it.isNotBlank() && !it.startsWith("-----") }.takeLast(lines).joinToString("\n") + "\n"
     }.getOrDefault("(logcat non leggibile)\n")
 
     fun save(context: Context, gameId: String, text: String): File =

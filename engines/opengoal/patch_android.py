@@ -222,6 +222,15 @@ static inline void sys_icache_invalidate(void* start, size_t len) {
          "static int bolt_extractor_main(int argc, char** argv) {\n  ArgumentGuard u8_guard(argc, argv);\n\n  fs::path input_file_path;"),
     ])
 
+    # gk exits at once on a CPU without AVX (x86 only): on the Thor's ARM64 that check always
+    # fails ("Your CPU does not support AVX") before gk's own log exists. On ARM64 SIMD goes
+    # through sse2neon and GOAL is compiled for ARM64, as on the Switch and Apple Silicon.
+    edit(root / "game/main.cpp", [
+        ("  if (!get_cpu_info().has_avx) {\n// Check if we are on a modern enough version of macOS",
+         "  if (!get_cpu_info().has_avx && !BOLT_ANDROID_SKIP_AVX_CHECK) {\n// Check if we are on a modern enough version of macOS"),
+        ("void setup_logging(", "#if defined(BOLT_ANDROID) && defined(__aarch64__)\n#define BOLT_ANDROID_SKIP_AVX_CHECK 1\n#else\n#define BOLT_ANDROID_SKIP_AVX_CHECK 0\n#endif\n\nvoid setup_logging("),
+    ])
+
     glue = root / "game/bolt_android_glue.cpp"
     glue.write_text('''// Bolt Native: Android counterparts of Ottsel's iOS shell functions.
 #include <cstdlib>

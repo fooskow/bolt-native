@@ -3,10 +3,13 @@
 Il testo di una sezione `## <versione>` o di `## Prossima versione
 
 ### Correzioni
-- Jak II e Jak 3 si chiudevano appena avviati: la libreria del gioco non esponeva il punto d'ingresso che SDL cerca ("Couldn't find function SDL_main"), perché il C++ ne decorava il nome. Ora c'è un vero SDL_main; lo stesso vale per Jak and Daxter
-- Jak and Daxter: la compilazione GOAL scriveva alcuni file con percorsi relativi alla cartella corrente del Thor (in sola lettura) e si fermava con "compiler exception". Ora i passaggi di OpenGOAL girano dentro la cartella del gioco
-- Gli errori di porting mostrano le ultime righe d'errore del motore, non solo l'ultima
-- «Rapporto crash»: l'invio da un'altra app ora funziona (prima l'app scelta non aveva il permesso di leggerlo) e il rapporto include sia il log del gioco sia quello del porting
+- Jak and Daxter, Jak II e Jak 3 si chiudevano mezzo secondo dopo l'avvio: OpenGOAL esce se la CPU non ha AVX (un'estensione dei processori x86), un controllo che sul Thor (ARM64) fallisce sempre. Su Android ARM64 ora viene saltato, come già fanno le versioni Switch e Apple Silicon: lì il SIMD passa da sse2neon e il codice GOAL è compilato per ARM64
+- OpenGOAL scrive tutto ciò che stampa all'avvio in log/gk-console.txt, che il rapporto crash include: niente più uscite senza spiegazione
+
+### Novità
+- Sly 2 e Sly 3: scelta del renderer (Automatico, Vulkan, OpenGL ES) nella pagina del gioco
+- Sly: scelta del driver GPU per il Vulkan (driver di sistema o un Turnip importato in Bolt), condiviso con SafeHouse
+- «Rapporto crash» per Sly: include l'output del gioco (renderer, driver, shader, errori)
 
 ## Prossima versione
 

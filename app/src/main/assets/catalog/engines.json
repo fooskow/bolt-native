@@ -176,7 +176,7 @@
       "license": "see upstream (SafeHouse / ProjectCane, mixed); LGPL (FFmpeg); Zlib (SDL, FAudio)",
       "upstream": "https://github.com/FridiNaTor1/SafeHouse",
       "renderer": "vulkan+gles",
-      "customDriver": false,
+      "customDriver": true,
       "adpf": "bolt",
       "_integration": "SafeHouse's launcher program, installer and games are built from its own Android recipe and hosted inside Bolt's APK (org.safehouse.android classes, processes :sh_*). Bolt prepares the disc (plain ISO), runs SafeHouse's installer headless (--install ISO), then starts the game through SafeHouse's launcher program (--play sly1|sly2|sly3). SafeHouse's own settings screen opens from the game page. SDL2 calls go through sdl2-compat to Bolt's SDL3.",
       "setup": [],

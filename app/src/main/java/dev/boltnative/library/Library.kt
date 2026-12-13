@@ -27,6 +27,8 @@ data class InstalledGame(
     val progress: Float = 0f,
     /** What the porting is doing now ("Passo 2/3 · Conversione livelli"). */
     val progressLabel: String? = null,
+    /** Sly 2/3 (SafeHouse): "auto", "vulkan" or "opengl". */
+    val renderer: String = "auto",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("gameId", gameId).put("discPath", discPath).put("serial", serial)
@@ -36,6 +38,7 @@ data class InstalledGame(
         .put("profile", profile).put("targetFps", targetFps)
         .put("lastPlayedMs", lastPlayedMs).put("playMinutes", playMinutes)
         .put("progress", progress.toDouble()).put("progressLabel", progressLabel ?: JSONObject.NULL)
+        .put("renderer", renderer)
 
     companion object {
         fun fromJson(o: JSONObject) = InstalledGame(
@@ -53,6 +56,7 @@ data class InstalledGame(
             playMinutes = o.optLong("playMinutes"),
             progress = o.optDouble("progress", 0.0).toFloat(),
             progressLabel = if (o.isNull("progressLabel")) null else o.optString("progressLabel"),
+            renderer = o.optString("renderer", "auto"),
         )
     }
 }

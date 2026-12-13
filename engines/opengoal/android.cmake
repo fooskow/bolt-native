@@ -55,6 +55,8 @@ add_compile_options(
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdio>"
   "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_SOURCE_DIR}/game/bolt_android_compat.h>")
 
+set(BOLT_OG_ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+
 function(bolt_android_finalize)
   # Force-include the GLES compatibility header in the renderer sources only, as Ottsel does.
   # Ottsel's ES shims and Bolt's Android stand-ins for Ottsel's iOS shell functions.
@@ -78,12 +80,7 @@ function(bolt_android_finalize)
   # Renamed with a plain #define, C++ mangles it (_Z8SDL_mainiPPc) and SDLActivity cannot find
   # "SDL_main" ("Couldn't find function SDL_main"): main becomes bolt_og_main and a C-linkage
   # SDL_main calls it.
-  set(bolt_sdl_main "${CMAKE_BINARY_DIR}/bolt_sdl_main.cpp")
-  file(WRITE "${bolt_sdl_main}"
-    "int bolt_og_main(int argc, char** argv);\n"
-    "extern \"C\" __attribute__((visibility(\"default\"), used)) int SDL_main(int argc, char* argv[]) {\n"
-    "  return bolt_og_main(argc, argv);\n"
-    "}\n")
+  set(bolt_sdl_main "${BOLT_OG_ENGINE_DIR}/bolt_sdl_main.cpp")
   add_library(bolt-og-gk SHARED "${CMAKE_SOURCE_DIR}/game/main.cpp" "${bolt_sdl_main}")
   target_compile_definitions(bolt-og-gk PRIVATE main=bolt_og_main)
   target_link_libraries(bolt-og-gk PRIVATE runtime)
