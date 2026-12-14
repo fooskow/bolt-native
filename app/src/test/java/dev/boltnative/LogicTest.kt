@@ -343,9 +343,10 @@ class LogicTest {
         assertEquals("sly2", catalog.match("SCES_525.29")?.game?.id)
         assertEquals("sly2", catalog.match("SCUS-97316")?.game?.id)
         assertEquals("sly3", catalog.match("SCUS_974.64")?.game?.id)
-        // Sly 3's European disc: recognized, with the honest reason it cannot be ported yet.
-        assertNull(catalog.match("SCES-53409"))
-        assertNotNull(catalog.unsupportedReason("SCES_534.09"))
+        // Sly 3's European disc: supported through Bolt's USA->PAL address map (PAL region).
+        assertEquals("sly3", catalog.match("SCES_534.09")?.game?.id)
+        assertEquals("PAL", catalog.match("SCES-53409")?.serial?.region)
+        assertNull(catalog.unsupportedReason("SCES_534.09"))
     }
 
     @Test

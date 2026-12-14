@@ -1,11 +1,18 @@
 # Changelog
 
-Il testo di una sezione `## <versione>` o di `## Prossima versione
-
-### Novità
-- Dischi riconosciuti ma non ancora portabili (come Sly 3 europeo): nella loro scheda, «Esporta file per il supporto» crea in Download/Bolt Native uno zip con l'eseguibile del disco, SYSTEM.CNF e l'elenco dei file del disco (settori e dimensioni), cioè quello che serve per aggiungere quella versione. I dati del gioco restano sul disco
+Il testo di una sezione `## <versione>` o di `## Prossima versione` diventa il changelog mostrato
+nell'app quando esce l'aggiornamento. Se la sezione è vuota, il changelog si genera dai messaggi di
+commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
 
 ## Prossima versione
+
+### Novità
+- Sly 3: Honour Among Thieves europeo (SCES-53409) ora si installa e si gioca, con le lingue del disco europeo (italiano compreso). SafeHouse conosceva solo il disco USA: Bolt aggiunge la mappa degli indirizzi dell'eseguibile USA in quello PAL (codice, tabelle, chiavi dei file, mondi), verificata su tutte le tabelle che il port legge (classi, parti, BIF, chiavi di mondi e filmati, tabelle di salto), il comando di script in più dei mondi europei (0x78) e la lista lingue del disco europeo. Se il disco era già nella cartella, riapri la libreria: ora compare tra i giochi
+
+### Correzioni
+- Il changelog mostrato dall'app all'aggiornamento ripeteva le note di vecchie versioni: ora mostra quelle della versione nuova
+
+## Fino alla 0.1.20
 
 ### Novità
 - Porting che non restava più "in coda" all'infinito: ogni gioco ha la sua coda, l'installazione non aspetta più il caricatore se non lo chiedi, e la pagina dice perché un porting aspetta, con «Avvia subito» e le ultime righe del motore in tempo reale

@@ -11,6 +11,7 @@ repository, includes game code or assets.
 | [OpenRAC](https://github.com/OpenRAC/OpenRAC) | Ratchet & Clank engines, setup bundle, mod SDK | GPL-3.0-or-later (port, launcher), per-game decomp licenses (GPL-3.0 / MIT), MIT (SDK) |
 | [TwinPocket](https://github.com/GU12LHERME/TwinPocket) (TwinsanityEvolved, NativeEE) | Crash Twinsanity engine | MIT (see upstream LICENSE); FFmpeg LGPL-2.1 (static, upstream recipe) |
 | [SafeHouse](https://github.com/FridiNaTor1/SafeHouse) (ProjectCane) | Sly Cooper 1-3: launcher program, installer, games, Java layer | see upstream THIRD_PARTY_NOTICES.md (shipped in assets/safehouse-licenses); no top-level license file upstream |
+| [sly3-decomp](https://github.com/OpenThievius/sly3-decomp) (OpenThievius) | Sly 3 Europe: the pairing of the USA and PAL executables' functions (`config/eu/map.tsv`, addresses only), from which `engines/safehouse/sly3_regionmap_pal.inc` is derived | AGPL-3.0-or-later |
 | [sdl2-compat](https://github.com/libsdl-org/sdl2-compat) | SDL2 API over SDL3 for TwinPocket and SafeHouse | Zlib |
 | [FFmpeg](https://ffmpeg.org) | Sly movies (shared libs, SafeHouse recipe), Twinsanity videos (static, TwinPocket recipe) | LGPL-2.1-or-later |
 | [FAudio](https://github.com/FNA-XNA/FAudio) | Sly audio | Zlib |

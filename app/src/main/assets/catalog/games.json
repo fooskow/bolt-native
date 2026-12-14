@@ -432,7 +432,13 @@
           "serial": "SCUS-97464",
           "region": "NTSC-U",
           "verified": true,
-          "source": "SafeHouse platform/install.h (sly3Variants: solo USA)"
+          "source": "SafeHouse platform/install.h (sly3Variants)"
+        },
+        {
+          "serial": "SCES-53409",
+          "region": "PAL",
+          "verified": true,
+          "source": "Bolt: mappa USA→PAL dell'eseguibile (engines/safehouse/sly3_regionmap_pal.inc)"
         }
       ],
       "status": "SafeHouse: nativo ma ancora presto. Per SafeHouse non è completamente giocabile: viene portato episodio per episodio, con possibili crash e parti mancanti.",
@@ -525,11 +531,5 @@
       "boost": []
     }
   ],
-  "unsupportedDiscs": [
-    {
-      "serial": "SCES-53409",
-      "title": "Sly 3: Honour Among Thieves (PAL)",
-      "reason": "SafeHouse installa Sly 3 solo dal disco USA (SCUS-97464): il disco europeo non è ancora supportato."
-    }
-  ]
+  "unsupportedDiscs": []
 }
