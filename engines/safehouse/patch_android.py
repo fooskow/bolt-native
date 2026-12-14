@@ -212,3 +212,9 @@ edit("Sly3-Release/game/scpt3.cpp", "id 0x78", [
      '        }\n'
      '        if (cmd.id >= 0x78) continue;'),
 ])
+
+# (the record's language, as transition.cpp writes it: the game's id)
+edit("Sly3-Release/savedata.cpp", "GameLangOf", [
+    ('    rLang.SetS32(g_nLang);', '    rLang.SetS32(GameLangOf(g_nLang));'),
+] + ([] if '#include "region.h"' in (root / "Sly3-Release/savedata.cpp").read_text() else
+     [('#include "savedata.h"\n', '#include "savedata.h"\n#include "region.h"\n')]))

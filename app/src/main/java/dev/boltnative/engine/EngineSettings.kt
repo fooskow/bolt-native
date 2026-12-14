@@ -10,11 +10,11 @@ import java.io.File
  *  OpenGOAL (Jak 1-3)  <config>/OpenGOAL/<game>/settings/pc-settings.gc   (fps N)
  *  OpenRAC (Ratchet)   <data>/openrac-settings.ini, passed with --settings frame_rate, render_scale
  *  TwinPocket          files/game[/userdata]/ps2r.ini                      video.frame_rate (30|60)
- *  SafeHouse (Sly)     files/config/SafeHouse[/slyN]/Settings.ini           [Display] Frame Rate Limit
+ *  SafeHouse (Sly)     files/config/SafeHouse[/slyN]/Settings.ini           [Display] Frame Rate Limit, [Language] Language
  */
 object EngineSettings {
 
-    data class Options(val fps: Int, val profile: String, val renderer: String = "auto")
+    data class Options(val fps: Int, val profile: String, val renderer: String = "auto", val language: String = "auto")
 
     /** OpenGOAL's settings form: replaces `(fps N)`; a file not written yet is left to the game. */
     fun openGoal(text: String, o: Options): String =
@@ -80,6 +80,10 @@ object EngineSettings {
             "opengl" -> "OpenGL"
             else -> "Auto"
         })
+        // Sly 2/3 ([Language] Language, sly2_settings.h): "Auto" (the console's language, then the title's menu) or
+        // a language by its English name; one the disc lacks is ignored by the game.
+        if (rendererChoice) t = setInSection(t, "Language", "Language",
+            if (o.language == "auto" || o.language.isBlank()) "Auto" else o.language)
         return t
     }
 

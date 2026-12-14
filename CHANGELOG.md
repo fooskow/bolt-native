@@ -1,16 +1,9 @@
 # Changelog
 
-Il testo di una sezione `## <versione>` o di `## Prossima versione` diventa il changelog mostrato
-nell'app quando esce l'aggiornamento. Se la sezione è vuota, il changelog si genera dai messaggi di
-commit (scripts/release_notes.py). Dopo una release, svuota "Prossima versione".
-
-## Prossima versione
+Il testo di una sezione `## <versione>` o di `## Prossima versione
 
 ### Novità
-- Sly 3: Honour Among Thieves europeo (SCES-53409) ora si installa e si gioca, con le lingue del disco europeo (italiano compreso). SafeHouse conosceva solo il disco USA: Bolt aggiunge la mappa degli indirizzi dell'eseguibile USA in quello PAL (codice, tabelle, chiavi dei file, mondi), verificata su tutte le tabelle che il port legge (classi, parti, BIF, chiavi di mondi e filmati, tabelle di salto), il comando di script in più dei mondi europei (0x78) e la lista lingue del disco europeo. Se il disco era già nella cartella, riapri la libreria: ora compare tra i giochi
-
-### Correzioni
-- Il changelog mostrato dall'app all'aggiornamento ripeteva le note di vecchie versioni: ora mostra quelle della versione nuova
+- Sly 2 e Sly 3: nuova opzione «Lingua» nella pagina del gioco (Automatica, Italiano, English, Français, Deutsch, Español). Il gioco parte direttamente in quella lingua, testi e voci, senza passare dal menu lingue del titolo. Vale per i dischi che hanno quella lingua (i PAL sì, l'USA solo inglese)
 
 ## Fino alla 0.1.20
 

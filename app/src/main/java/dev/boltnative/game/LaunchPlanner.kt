@@ -101,7 +101,7 @@ class LaunchPlanner(private val context: Context) {
      * Returns extra arguments for engines that take their settings file on the command line.
      */
     private fun applyOptions(game: Game, engine: dev.boltnative.engine.EngineSpec, inst: InstalledGame): List<String> {
-        val o = dev.boltnative.engine.EngineSettings.Options(inst.targetFps, inst.profile, inst.renderer)
+        val o = dev.boltnative.engine.EngineSettings.Options(inst.targetFps, inst.profile, inst.renderer, inst.language)
         val es = dev.boltnative.engine.EngineSettings
         val key = game.engineGame ?: game.id
         // The PS2 button map for this game, read by every SDL game activity (ButtonRemap).

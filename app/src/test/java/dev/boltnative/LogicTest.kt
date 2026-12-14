@@ -336,6 +336,9 @@ class LogicTest {
         val sly = es.safeHouse("[Display]\nAspect Ratio = 16:9\nFrame Rate Limit = 60\n\n[Audio]\nVolume = 1\n", dev.boltnative.engine.EngineSettings.Options(120, "balanced"))
         assertTrue(sly.contains("Frame Rate Limit = 120") && sly.contains("[Audio]") && sly.contains("Aspect Ratio = 16:9"))
         assertTrue(es.safeHouse("", o30).contains("[Display]\nFrame Rate Limit = 30"))
+        val lang = es.safeHouse("[Language]\nLanguage = Auto\n", dev.boltnative.engine.EngineSettings.Options(30, "eco", language = "Italian"), rendererChoice = true)
+        assertTrue(lang.contains("Language = Italian") && !lang.contains("Language = Auto"))
+        assertTrue(es.safeHouse("", o30, rendererChoice = true).contains("Language = Auto"))
     }
 
     @Test

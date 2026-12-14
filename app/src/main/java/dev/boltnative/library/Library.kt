@@ -29,6 +29,8 @@ data class InstalledGame(
     val progressLabel: String? = null,
     /** Sly 2/3 (SafeHouse): "auto", "vulkan" or "opengl". */
     val renderer: String = "auto",
+    /** Sly 2/3 (SafeHouse): "auto" or a language of the disc ("Italian", "English", ...: Settings.ini [Language]). */
+    val language: String = "auto",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("gameId", gameId).put("discPath", discPath).put("serial", serial)
@@ -39,6 +41,7 @@ data class InstalledGame(
         .put("lastPlayedMs", lastPlayedMs).put("playMinutes", playMinutes)
         .put("progress", progress.toDouble()).put("progressLabel", progressLabel ?: JSONObject.NULL)
         .put("renderer", renderer)
+        .put("language", language)
 
     companion object {
         fun fromJson(o: JSONObject) = InstalledGame(
@@ -57,6 +60,7 @@ data class InstalledGame(
             progress = o.optDouble("progress", 0.0).toFloat(),
             progressLabel = if (o.isNull("progressLabel")) null else o.optString("progressLabel"),
             renderer = o.optString("renderer", "auto"),
+            language = o.optString("language", "auto"),
         )
     }
 }

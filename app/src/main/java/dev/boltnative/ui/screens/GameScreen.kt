@@ -399,7 +399,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit, onButtons: () -> Unit = {}) {
         }
         if (inst != null) {
             Spacer(Modifier.height(18.dp))
-            GameOptions(game, inst.profile, inst.targetFps, inst.driverOverride, engine?.customDriver == true, inst.renderer)
+            GameOptions(game, inst.profile, inst.targetFps, inst.driverOverride, engine?.customDriver == true, inst.renderer, inst.language)
         }
         if (game.boost.isNotEmpty()) {
             Spacer(Modifier.height(18.dp))
@@ -434,7 +434,7 @@ fun GameScreen(gameId: String, onBack: () -> Unit, onButtons: () -> Unit = {}) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: String?, customDriver: Boolean, renderer: String = "auto") {
+private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: String?, customDriver: Boolean, renderer: String = "auto", language: String = "auto") {
     GlassPanel(Modifier.fillMaxWidth()) {
         Column {
             Text(
@@ -470,6 +470,19 @@ private fun GameOptions(game: Game, profile: String, fps: Int, driverOverride: S
                     }
                 }
                 Text("Artefatti grafici? Prova prima Vulkan con un driver Turnip qui sotto, poi OpenGL ES.",
+                    style = MaterialTheme.typography.labelSmall, color = Ps2.Dim, modifier = Modifier.padding(top = 4.dp))
+                // SafeHouse's [Language] Language: the game starts in that language, without the title's menu.
+                Spacer(Modifier.height(12.dp))
+                Text("LINGUA", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+                Spacer(Modifier.height(6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("auto" to "Automatica", "Italian" to "Italiano", "English" to "English", "French" to "Français",
+                        "German" to "Deutsch", "Spanish" to "Español").forEach { (id, label) ->
+                        FilterChip(selected = language == id, onClick = { Bolt.library.update(game.id) { it.copy(language = id) } }, label = { Text(label) })
+                    }
+                }
+                Text("Testi e voci in quella lingua da subito, se il disco ce l'ha (i dischi PAL sì; quello USA solo inglese). " +
+                    "Automatica: la lingua del Thor, poi il menu lingue alla schermata del titolo.",
                     style = MaterialTheme.typography.labelSmall, color = Ps2.Dim, modifier = Modifier.padding(top = 4.dp))
             }
             if (slyKey == "sly1") {
