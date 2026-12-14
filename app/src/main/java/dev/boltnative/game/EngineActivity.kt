@@ -77,6 +77,17 @@ class EngineActivity : SDLActivity() {
      * One engine per process: SDL and the engines keep global state. Starting another game while
      * one runs brings this one back with a reminder instead of corrupting both.
      */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Back from the in-game menu, a dialog or another app: bars hidden again.
+        if (hasFocus) {
+            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         val other = intent.getStringExtra(EXTRA_GAME)

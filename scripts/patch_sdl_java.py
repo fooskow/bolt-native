@@ -37,3 +37,18 @@ if hook not in s:
 """)
     f.write_text(s)
     print(f"patched: {f}")
+
+# Games always full screen: OpenGOAL opens a 640x480 resizable window, and for a windowed style SDL
+# shows the status and navigation bars again (the battery bar over Jak). In Bolt's game activities
+# the immersive branch is always taken. (The same condition also guards KEEP_SCREEN_ON: the anchor
+# includes the next line, which only the window-style branch has.)
+nxt = "\n                            int flags = View.SYSTEM_UI_FLAG_FULLSCREEN |"
+style_old = "if ((msg.obj instanceof Integer) && ((Integer) msg.obj != 0)) {" + nxt
+style_new = ("if (((msg.obj instanceof Integer) && ((Integer) msg.obj != 0))\n"
+             "                                || dev.boltnative.ingame.InGameMenu.isGameActivity(context)) {" + nxt)
+s = f.read_text()
+if style_new not in s:
+    assert s.count(style_old) == 1, "SDLActivity window style branch not found"
+    s = s.replace(style_old, style_new)
+    f.write_text(s)
+    print(f"patched (fullscreen): {f}")

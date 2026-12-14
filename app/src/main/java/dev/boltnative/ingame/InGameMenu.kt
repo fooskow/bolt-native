@@ -33,6 +33,10 @@ object InGameMenu {
 
     private var downAt = 0L
 
+    /** Bolt's game activities, which SDL keeps in immersive full screen (patched window style). */
+    @JvmStatic
+    fun isGameActivity(context: Any?): Boolean = context != null && context.javaClass.name in gameActivities
+
     /** True when the event was the menu's (consumed). */
     @JvmStatic
     fun handle(activity: Activity, surface: SurfaceView?, event: KeyEvent): Boolean {
