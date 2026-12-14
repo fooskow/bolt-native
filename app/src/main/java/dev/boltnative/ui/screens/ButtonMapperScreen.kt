@@ -91,9 +91,15 @@ fun ButtonMapperScreen(gameId: String?, onBack: () -> Unit) {
     var capturing by remember { mutableStateOf<Ps2Button?>(null) }
     val editable = gameId == null || custom
 
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     fun save(m: ButtonMap) {
         map = m
         if (gameId == null) Bolt.settings.globalButtons = m else if (custom) Bolt.settings.setGameButtons(gameId, m)
+        // The game running now (paused behind Bolt) picks the change up at its next key press.
+        val active = dev.boltnative.ingame.InGameMenu.activeGame(ctx)
+        if (active != null && (gameId == null || gameId == active)) {
+            dev.boltnative.input.ButtonRemap.writeActive(ctx, Bolt.settings.buttonsFor(active))
+        }
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
@@ -124,6 +130,9 @@ fun ButtonMapperScreen(gameId: String?, onBack: () -> Unit) {
                             custom = on
                             if (on) Bolt.settings.setGameButtons(gameId, map)
                             else { Bolt.settings.setGameButtons(gameId, null); map = Bolt.settings.globalButtons }
+                            if (dev.boltnative.ingame.InGameMenu.activeGame(ctx) == gameId) {
+                                dev.boltnative.input.ButtonRemap.writeActive(ctx, Bolt.settings.buttonsFor(gameId))
+                            }
                         })
                     }
                 }

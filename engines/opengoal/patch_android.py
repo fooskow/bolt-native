@@ -238,6 +238,21 @@ static inline void sys_icache_invalidate(void* start, size_t len) {
          "#if defined(BOLT_ANDROID)\n    init_imgui(window, gl_context, \"#version 300 es\");\n#elif defined(__APPLE__)\n    init_imgui(window, gl_context, \"#version 410\");\n#else"),
     ])
 
+    # Audio: AAudio first, and a missing latency query no longer aborts the stream.
+    # Glow: GLES-correct depth copy for the glow occlusion probes.
+    edit(root / "game/sound/989snd/player.cpp", [
+        ("  const auto init_err = cubeb_init(&mCtx, \"OpenGOAL\", nullptr);",
+         "  // Bolt: cubeb tries OpenSL ES first on Android, whose backend has no get_min_latency, so the\n  // stream was never opened (no sound, and cutscenes synced to audio streams never advanced).\n  // Ask for AAudio (Android 8+) first; cubeb falls back to its default order if it fails.\n  const auto init_err = cubeb_init(&mCtx, \"OpenGOAL\", \"aaudio\");"),
+        ("  lg::info(\"OTTSEL AUDIO: output latency result={} frames={}\", err, latency);\n  if (err != CUBEB_OK) {\n    lg::error(\"Cubeb init failed\");\n    return;\n  }",
+         "  lg::info(\"OTTSEL AUDIO: output latency result={} frames={}\", err, latency);\n  if (err != CUBEB_OK) {\n    // Bolt: a backend without a latency query still plays; use ~21 ms at 48 kHz.\n    lg::warn(\"cubeb: no minimum latency ({}), using 1024 frames\", err);\n    latency = 1024;\n    err = CUBEB_OK;\n  }"),
+    ])
+    edit(root / "game/graphics/opengl_renderer/sprite/GlowRenderer.cpp", [
+        ("    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, m_ogl.probe_fbo_w, m_ogl.probe_fbo_h, 0,\n                 GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL);",
+         "    // Bolt: same format as the scene's depth buffer, or GLES refuses the depth blit.\n    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, m_ogl.probe_fbo_w, m_ogl.probe_fbo_h, 0,\n                 GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, NULL);"),
+        ("  glBindTexture(GL_TEXTURE_2D, m_ogl.probe_fbo_depth_tex);\n  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);\n  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);",
+         "  glBindTexture(GL_TEXTURE_2D, m_ogl.probe_fbo_depth_tex);\n  // Bolt: GLES 3 depth/stencil textures are not filterable; with LINEAR the texture is incomplete,\n  // reads return 0 and every glow passes its depth test (lights seen through walls).\n  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);\n  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);"),
+    ])
+
     glue = root / "game/bolt_android_glue.cpp"
     glue.write_text('''// Bolt Native: Android counterparts of Ottsel's iOS shell functions.
 #include <cstdlib>

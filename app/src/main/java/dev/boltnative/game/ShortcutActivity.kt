@@ -37,6 +37,12 @@ class ShortcutActivity : Activity() {
             finish()
             return
         }
+        val delay = intent.getLongExtra(EXTRA_DELAY_MS, 0L)
+        if (delay > 0) {
+            // "Riavvia gioco" from the in-game menu: the old game process is ending; start again after it.
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launch(game); finish() }, delay)
+            return
+        }
         launch(game)
         finish()
     }
@@ -74,6 +80,7 @@ class ShortcutActivity : Activity() {
 
     companion object {
         const val EXTRA_GAME = "game"
+        const val EXTRA_DELAY_MS = "delay_ms"
         const val SCHEME = "boltnative"
 
         fun uriFor(game: Game): Uri = Uri.parse("$SCHEME://play/${game.id}")

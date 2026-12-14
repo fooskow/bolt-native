@@ -88,6 +88,26 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
         }
         Spacer(Modifier.height(12.dp))
         IsoFolderPanel(hasGames = games.isNotEmpty())
+        // A game left paused from its in-game menu ("Torna a Bolt"): one tap brings it back.
+        val ctxPaused = androidx.compose.ui.platform.LocalContext.current
+        val paused = remember(version) { dev.boltnative.ingame.PausedGame.current(ctxPaused) }
+        paused?.let { pid ->
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x227FD3FF))
+                    .clickable {
+                        dev.boltnative.ingame.PausedGame.resumeIntent(ctxPaused)?.let { ctxPaused.startActivity(it) }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("IN PAUSA", style = MaterialTheme.typography.labelSmall, color = Ps2.Crystal)
+                    Text(catalog.game(pid)?.title ?: pid, style = MaterialTheme.typography.titleSmall, color = Ps2.Ice)
+                }
+                Text("RIPRENDI ▶", style = MaterialTheme.typography.labelLarge, color = Ps2.Crystal)
+            }
+        }
         Spacer(Modifier.height(14.dp))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(170.dp),

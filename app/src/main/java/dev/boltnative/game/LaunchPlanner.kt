@@ -106,6 +106,10 @@ class LaunchPlanner(private val context: Context) {
         val key = game.engineGame ?: game.id
         // The PS2 button map for this game, read by every SDL game activity (ButtonRemap).
         runCatching { dev.boltnative.input.ButtonRemap.writeActive(context, Bolt.settings.buttonsFor(game.id)) }
+        // Which game is running, for the in-game menu (and live button-map changes); a new launch
+        // replaces any game left paused.
+        dev.boltnative.ingame.InGameMenu.writeActiveGame(context, game.id)
+        dev.boltnative.ingame.PausedGame.clear(context)
         when (engine.id) {
             "opengoal", "opengoal2" ->
                 es.edit(File(Bolt.library.configDir(game.id), "OpenGOAL/$key/settings/pc-settings.gc"), create = false) { es.openGoal(it, o) }

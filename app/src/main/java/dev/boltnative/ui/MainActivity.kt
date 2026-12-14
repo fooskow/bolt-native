@@ -51,19 +51,42 @@ class MainActivity : ComponentActivity() {
         }
         Thread({ runCatching { dev.boltnative.build.SetupWorker.reconcile(applicationContext) } }, "bolt-reconcile").start()
         enableEdgeToEdge()
-        intent?.getStringExtra(EXTRA_OPEN_GAME)?.let { pendingGame.value = it }
+        immersive()
+        handleOpen(intent)
         setContent { BoltTheme { BoltApp() } }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_OPEN_GAME)?.let { pendingGame.value = it }
+        handleOpen(intent)
+    }
+
+    private fun handleOpen(i: android.content.Intent?) {
+        i?.getStringExtra(EXTRA_OPEN_GAME)?.let { pendingGame.value = it }
+        i?.getStringExtra(EXTRA_OPEN_BUTTONS)?.let { pendingButtons.value = it }
+    }
+
+    /** Full screen, like a console frontend: status and navigation bars hidden, a swipe shows them for a moment. */
+    private fun immersive() {
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Dialogs and other apps can bring the bars back: hide them again when Bolt has focus.
+        if (hasFocus) immersive()
     }
 
     companion object {
         /** Opens a game's page (a shortcut whose game is not ready yet). */
         const val EXTRA_OPEN_GAME = "open_game"
+        /** Opens a game's button map (the in-game menu's "Mappa tasti"). */
+        const val EXTRA_OPEN_BUTTONS = "open_buttons"
         val pendingGame = androidx.compose.runtime.mutableStateOf<String?>(null)
+        val pendingButtons = androidx.compose.runtime.mutableStateOf<String?>(null)
     }
 
     override fun onResume() {
@@ -123,6 +146,10 @@ private fun BoltApp() {
                 Ps2Background()
                 val nav = rememberNavController()
                 val open by MainActivity.pendingGame
+                val openButtons by MainActivity.pendingButtons
+                androidx.compose.runtime.LaunchedEffect(openButtons) {
+                    openButtons?.let { nav.navigate("buttons/$it"); MainActivity.pendingButtons.value = null }
+                }
                 androidx.compose.runtime.LaunchedEffect(open) {
                     open?.let { nav.navigate("game/$it"); MainActivity.pendingGame.value = null }
                 }

@@ -3,8 +3,12 @@
 Il testo di una sezione `## <versione>` o di `## Prossima versione
 
 ### Correzioni
-- Jak and Daxter, Jak II e Jak 3: il runtime di OpenGOAL usa valori -1 nei campi `char` come "non specificato", ma su Android ARM64 il `char` è senza segno e quei controlli non scattavano mai. Ne uscivano stringhe e nomi di file corrotti, formattazione sbagliata e il crash di Jak 1 dopo il logo Sony. Ora i motori sono compilati con `-fsigned-char`, come fa il port Switch per lo stesso motivo
-- OpenGOAL: l'overlay ImGui compilava shader per OpenGL desktop ("#version 430") a ogni frame; su Android usa GLSL ES 3.00
+- Jak and Daxter, Jak II e Jak 3: niente audio e cutscene bloccate. cubeb, la libreria audio di OpenGOAL, provava per primo OpenSL ES, che non sa dire la latenza minima: OpenGOAL interrompeva l'apertura dell'audio, e le cutscene, sincronizzate sullo stream audio, non avanzavano. Ora usa AAudio, e se un backend non dà la latenza usa 1024 campioni invece di arrendersi
+- Jak II e Jak 3 (e Jak and Daxter): le luci si vedevano attraverso gli oggetti. Il test di occlusione dei bagliori leggeva la profondità della scena da una texture filtrata LINEAR, che su OpenGL ES non è ammessa per le texture di profondità (letture a 0: ogni bagliore sempre visibile). Ora NEAREST; in Jak and Daxter anche il formato della copia di profondità ora coincide con quello della scena
+
+### Novità
+- Menu di gioco col tasto Indietro, in tutti i giochi (Jak, Ratchet & Clank, Twinsanity, Sly): il gioco va in pausa davvero (anche l'audio) e il menu offre Riprendi, Salva screenshot (in Immagini › Bolt Native), Mappa tasti (le modifiche valgono subito), Torna a Bolt (il gioco resta in pausa e si riprende dalla libreria), Riavvia gioco ed Esci dal gioco
+- Bolt a schermo intero: barra di stato e barra di navigazione nascoste (uno swipe dal bordo le mostra per un attimo)
 
 ## Prossima versione
 

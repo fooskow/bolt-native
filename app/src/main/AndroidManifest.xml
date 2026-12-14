@@ -80,6 +80,16 @@
             android:preferMinimalPostProcessing="true"
             android:theme="@style/Theme.Bolt.Game" />
 
+        <!-- In-game menu (Back on the Thor): in the game's own process and task, over the paused game. -->
+        <activity
+            android:name=".ingame.GameMenuActivity"
+            android:process=":game"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:theme="@style/Theme.Bolt.Menu" />
+
         <!-- Driver probes: a throw-away process per test. -->
         <service
             android:name=".drivers.DriverProbeService"
@@ -137,6 +147,15 @@
             android:preferMinimalPostProcessing="true"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode"
             android:theme="@style/Theme.Bolt.Game" />
+        <activity
+            android:name="dev.boltnative.ingame.SafeHouseMenuActivity"
+            android:process=":sh_game"
+            android:exported="false"
+            android:taskAffinity="dev.boltnative.safehouse.game"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|colorMode"
+            android:theme="@style/Theme.Bolt.Menu" />
         <receiver android:name="org.safehouse.android.InstallResultReceiver" android:exported="false" />
         <service android:name="org.safehouse.android.ExtractorService" android:exported="false" android:process=":sh_extract" />
         <service android:name="org.safehouse.android.RuntimeToolService" android:exported="false" android:process=":sh_tool" />

@@ -11,5 +11,13 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+    <!-- The in-game menu: translucent over the paused game (which stays paused, not stopped). -->
+    <style name="Theme.Bolt.Menu" parent="Theme.Bolt">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
     <color name="bolt_void">#FF02041A</color>
 </resources>
