@@ -21,6 +21,10 @@ class Settings(context: Context) {
 
     fun buttonsFor(gameId: String): dev.boltnative.input.ButtonMap = gameButtons(gameId) ?: globalButtons
 
+    /** Where an unsupported disc was found (for exporting what a port of it needs). */
+    fun unsupportedPath(serial: String): String? = prefs.getString("unsupportedPath.$serial", null)
+    fun setUnsupportedPath(serial: String, path: String) = prefs.edit().putString("unsupportedPath.$serial", path).apply()
+
     /** Discs found in the folder that Bolt recognizes but cannot port: "serial\ttitle\treason" lines. */
     var unsupportedFound: List<Triple<String, String, String>>
         get() = prefs.getString("unsupportedFound", "").orEmpty().lines().filter { it.isNotBlank() }.mapNotNull {

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -137,11 +138,27 @@ fun LibraryScreen(onOpenGame: (String) -> Unit, onDrivers: () -> Unit, onSetting
         }
     }
     shown?.let { u ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val path = Bolt.settings.unsupportedPath(u.first)
+        var exporting by remember { mutableStateOf<String?>(null) }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { shown = null },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { shown = null }) { Text("OK") } },
+            dismissButton = if (path == null) null else (@Composable {
+                // What a port of this release needs from the user's own disc: its executable and layout.
+                androidx.compose.material3.TextButton(enabled = exporting == null || exporting!!.startsWith("Errore"), onClick = {
+                    exporting = "Estrazione…"
+                    scope.launch {
+                        exporting = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { dev.boltnative.diag.DiscProbe.export(ctx, java.io.File(path), u.second) }
+                                .fold({ "Fatto: Download/Bolt Native/${it.zipName}" }, { "Errore: ${it.message}" })
+                        }
+                    }
+                }) { Text("Esporta file per il supporto") }
+            }),
             title = { Text(u.second) },
-            text = { Text("${u.third}\n\nDisco: ${u.first}") },
+            text = { Text("${u.third}\n\nDisco: ${u.first}" + (exporting?.let { "\n\n$it" } ?: "")) },
         )
     }
 }

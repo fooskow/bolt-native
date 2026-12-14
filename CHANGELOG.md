@@ -2,8 +2,8 @@
 
 Il testo di una sezione `## <versione>` o di `## Prossima versione
 
-### Correzioni
-- Jak and Daxter, Jak II e Jak 3: la barra di stato (batteria, ora) restava visibile sopra il gioco. OpenGOAL apre una finestra 640×480 ridimensionabile e, per una finestra non a schermo intero, SDL rimostrava le barre di sistema. Ora i giochi di Bolt restano sempre a schermo intero, e le barre vengono nascoste di nuovo anche quando si torna al gioco dal menu o da un'altra app
+### Novità
+- Dischi riconosciuti ma non ancora portabili (come Sly 3 europeo): nella loro scheda, «Esporta file per il supporto» crea in Download/Bolt Native uno zip con l'eseguibile del disco, SYSTEM.CNF e l'elenco dei file del disco (settori e dimensioni), cioè quello che serve per aggiungere quella versione. I dati del gioco restano sul disco
 
 ## Prossima versione
 

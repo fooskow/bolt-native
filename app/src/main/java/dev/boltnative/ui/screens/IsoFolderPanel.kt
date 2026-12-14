@@ -81,6 +81,9 @@ fun IsoFolderPanel(hasGames: Boolean) {
                     val portable = result.found.count { it.game != null && it.game.tier != dev.boltnative.catalog.Tier.SOON }
                     // Discs Bolt recognizes but cannot port (e.g. a region the engine lacks): say why.
                     // Discs Bolt recognizes but cannot port: shown in the grid with the reason.
+                    result.found.filter { it.game == null }.forEach { f ->
+                        dev.boltnative.Bolt.catalog.unsupportedReason(f.serial)?.let { dev.boltnative.Bolt.settings.setUnsupportedPath(it.serial, f.file.path) }
+                    }
                     dev.boltnative.Bolt.settings.unsupportedFound = result.found.filter { it.game == null }
                         .mapNotNull { dev.boltnative.Bolt.catalog.unsupportedReason(it.serial) }
                         .distinct()
