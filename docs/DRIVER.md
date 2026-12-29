@@ -15,14 +15,18 @@ Attenzione: i driver esterni agiscono solo sul **Vulkan**.
 |---|---|---|
 | OpenRAC (Ratchet) | Vulkan (grafica Enhanced) o GLES | ✅ |
 | OpenGOAL (Jak) | OpenGL ES | ❌, driver di sistema |
-| SafeHouse, TwinPocket, ico-pc | OpenGL ES | ❌ |
+| SafeHouse (Sly 2 e 3) | Vulkan o OpenGL ES | Solo con Vulkan |
+| SafeHouse (Sly 1), TwinPocket, ico-pc | OpenGL ES | ❌ |
 
 ## Importare un driver
 
-Driver GPU → **Importa driver**. Bolt accetta:
+Driver GPU → **Importa driver (.zip o .so)**. Bolt accetta:
 
 - i pacchetti **AdrenoTools** (`.zip` con `meta.json` e la libreria), ad esempio le release di StevenMXZ/Adreno-Tools-Drivers;
 - una libreria **Turnip** singola (`.so`): Bolt le crea il `meta.json`.
+
+Se hai già uno ZIP compatibile, selezionalo senza estrarlo. Se l’hai salvato con
+[Driver Driver](https://github.com/chosen-man/driver-driver/blob/main/docs/start/it.md) in Download, apri `Driver Driver` e poi la cartella dello sviluppatore.
 
 I driver finiscono nella memoria privata dell'app (`files/drivers/<id>/`), mai nella memoria condivisa:
 `dlopen` rifiuta le librerie che altre app potrebbero modificare. Il contenuto dello zip viene appiattito
@@ -36,8 +40,8 @@ test: l'app no. Dopo ogni test il processo termina, perché un driver caricato n
 
 ## Scegliere
 
-- **Predefinito**: il driver usato da tutti i giochi Vulkan.
-- **Per gioco**: nella pagina del gioco, Predefinito / Sistema / uno dei driver importati.
+- Nella schermata **Driver GPU**, **Predefinito** imposta il driver che Bolt usa per i giochi Vulkan senza una scelta specifica.
+- Per provarlo su un solo gioco, selezionalo nella pagina del gioco, sotto **Driver GPU**. Scegli **Sistema** per usare il driver del dispositivo oppure **Predefinito** per tornare alla scelta generale di Bolt.
 
 ## Ritorno automatico al driver buono
 
